@@ -1,0 +1,223 @@
+@model List<DiningTable>
+@{
+    ViewData["Title"] = "Trang chủ - Sơ đồ bàn";
+    var myTables = ViewBag.MyTables as HashSet<int> ?? new HashSet<int>();
+    var totalTables = Model.Count;
+    var emptyTables = Model.Count(t => t.Status == TableStatus.Empty);
+    var occupiedTables = totalTables - emptyTables;
+}
+
+<!-- Hero Section -->
+<div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-amber-950 text-white p-8 md:p-12 mb-8 shadow-2xl">
+    <div class="absolute -right-10 -bottom-10 w-80 h-80 bg-brand-500/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="relative z-10 max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-brand-300 text-xs font-bold uppercase tracking-wider mb-4 border border-white/10">
+            <span class="w-2 h-2 rounded-full bg-brand-400 animate-ping"></span>
+            Không Gian Ẩm Thực Tinh Hoa
+        </div>
+        <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">
+            Trải Nghiệm Hương Vị <br /><span class="bg-gradient-to-r from-brand-400 via-amber-300 to-yellow-200 bg-clip-text text-transparent">Đậm Đà Bản Sắc Việt</span>
+        </h1>
+        <p class="text-slate-300 text-sm md:text-base mt-3 leading-relaxed">
+            Chọn bàn còn trống để xem thực đơn và gọi món trực tiếp tại bàn, hoặc đặt chỗ trước để được chuẩn bị chu đáo nhất.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mt-6">
+            <a href="/Menu" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 font-bold text-sm text-white shadow-lg shadow-brand-500/30 transition transform hover:-translate-y-0.5">
+                <i data-lucide="book-open" class="w-4 h-4"></i>Xem toàn bộ thực đơn
+            </a>
+            <a href="/Reservation" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md font-semibold text-sm text-white border border-white/20 transition">
+                <i data-lucide="calendar" class="w-4 h-4"></i>Đặt bàn trước
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats in Hero -->
+    <div class="relative z-10 grid grid-cols-3 gap-3 md:gap-6 mt-8 pt-8 border-t border-white/10 max-w-lg">
+        <div>
+            <div class="text-2xl md:text-3xl font-extrabold text-white">@totalTables</div>
+            <div class="text-xs text-slate-400 font-medium mt-0.5">Tổng số bàn</div>
+        </div>
+        <div>
+            <div class="text-2xl md:text-3xl font-extrabold text-emerald-400">@emptyTables</div>
+            <div class="text-xs text-slate-400 font-medium mt-0.5">Bàn đang trống</div>
+        </div>
+        <div>
+            <div class="text-2xl md:text-3xl font-extrabold text-amber-400">@occupiedTables</div>
+            <div class="text-xs text-slate-400 font-medium mt-0.5">Đang có khách</div>
+        </div>
+    </div>
+</div>
+
+<!-- Table Floor Plan Section Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+            <i data-lucide="layout-grid" class="w-6 h-6 text-brand-500"></i>
+            Sơ Đồ Bàn Ăn
+        </h2>
+        <p class="text-sm text-slate-500 mt-0.5">
+            @if (User.IsInRole(Roles.Customer))
+            {
+                <span>Chọn bàn còn trống để bắt đầu gọi món trực tiếp</span>
+            }
+            else if (User.IsInRole(Roles.Staff) || User.IsInRole(Roles.Admin))
+            {
+                <span>Theo dõi trạng thái các bàn và phục vụ khách hàng</span>
+            }
+            else
+            {
+                <span>Sơ đồ bố trí các bàn ăn trong không gian nhà hàng</span>
+            }
+        </p>
+    </div>
+
+    <!-- Legend -->
+    <div class="flex items-center gap-4 text-xs font-semibold text-slate-600 bg-white px-4 py-2 rounded-2xl border border-slate-200/80 shadow-sm">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Trống</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>Đã có khách</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>Bàn của bạn</span>
+    </div>
+</div>
+
+@if (User.Identity?.IsAuthenticated != true)
+{
+    <div class="mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+            </div>
+            <p class="text-xs sm:text-sm">
+                <b>Lưu ý:</b> Quý khách cần <b>đăng nhập tài khoản Khách hàng</b> để có thể chọn bàn và gửi yêu cầu gọi món trực tiếp.
+            </p>
+        </div>
+        <a asp-controller="Account" asp-action="Login" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition whitespace-nowrap text-center flex items-center justify-center gap-1.5">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Đăng nhập ngay</span>
+        </a>
+    </div>
+}
+
+<!-- Table Grid -->
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
+    @foreach (var t in Model)
+    {
+        var isMyTable = t.Status == TableStatus.Occupied && myTables.Contains(t.Id);
+        var isOccupied = t.Status == TableStatus.Occupied && !isMyTable;
+
+        if (isMyTable)
+        {
+            <div class="group relative bg-gradient-to-b from-brand-50/80 to-white rounded-3xl p-5 border-2 border-brand-500 shadow-lg shadow-brand-500/10 hover:shadow-xl transition-all duration-200 transform hover:-translate-y-1 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-brand-500 text-white shadow-sm">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                        Bàn của bạn
+                    </span>
+                    <span class="text-xs text-slate-400 font-medium">@t.Capacity chỗ</span>
+                </div>
+
+                <div class="my-5 text-center">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-100/70 text-brand-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
+                        <i data-lucide="coffee" class="w-7 h-7"></i>
+                    </div>
+                    <div class="font-extrabold text-lg text-slate-900 mt-3">@t.Name</div>
+                </div>
+
+                <a asp-controller="Menu" asp-action="Index" asp-route-tableId="@t.Id"
+                   class="w-full py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-center text-xs font-bold shadow-md shadow-brand-500/20 transition">
+                    Vào gọi món ngay →
+                </a>
+            </div>
+        }
+        else if (isOccupied)
+        {
+            <div class="relative bg-slate-100/80 rounded-3xl p-5 border border-slate-200 select-none flex flex-col justify-between" title="Bàn đã có khách">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                        Đã có khách
+                    </span>
+                    <span class="text-xs text-slate-400 font-medium">@t.Capacity chỗ</span>
+                </div>
+
+                <div class="my-5 text-center">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-200/80 text-slate-400 flex items-center justify-center">
+                        <i data-lucide="lock" class="w-6 h-6"></i>
+                    </div>
+                    <div class="font-bold text-lg text-slate-500 mt-3">@t.Name</div>
+                </div>
+
+                @if (User.IsInRole(Roles.Staff) || User.IsInRole(Roles.Admin))
+                {
+                    <a asp-controller="Waiter" asp-action="Table" asp-route-id="@t.Id"
+                       class="w-full py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-center text-xs font-bold shadow-md shadow-amber-500/20 transition">
+                        Xem đơn / Phục vụ →
+                    </a>
+                }
+                else
+                {
+                    <div class="w-full py-2 bg-slate-200 text-slate-400 rounded-xl text-center text-xs font-semibold">
+                        Đang phục vụ
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="group relative bg-white rounded-3xl p-5 border border-slate-200/90 hover:border-emerald-500 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 transition-all duration-200 transform hover:-translate-y-1 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        Bàn trống
+                    </span>
+                    <span class="text-xs text-slate-400 font-medium">@t.Capacity chỗ</span>
+                </div>
+
+                <div class="my-5 text-center">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 group-hover:bg-emerald-500 group-hover:text-white transition-all shadow-sm">
+                        <i data-lucide="armchair" class="w-7 h-7"></i>
+                    </div>
+                    <div class="font-extrabold text-lg text-slate-900 mt-3">@t.Name</div>
+                </div>
+
+                @if (User.IsInRole(Roles.Customer))
+                {
+                    <a asp-controller="Menu" asp-action="Index" asp-route-tableId="@t.Id"
+                       class="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-center text-xs font-bold shadow-md shadow-emerald-500/20 transition duration-150 flex items-center justify-center gap-1.5">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                        <span>Chọn bàn này</span>
+                    </a>
+                }
+                else if (User.IsInRole(Roles.Staff) || User.IsInRole(Roles.Admin))
+                {
+                    <a asp-controller="Waiter" asp-action="Table" asp-route-id="@t.Id"
+                       class="w-full py-2 bg-slate-100 hover:bg-brand-500 hover:text-white text-slate-700 rounded-xl text-center text-xs font-bold transition duration-150 flex items-center justify-center gap-1.5">
+                        <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+                        <span>Phục vụ bàn →</span>
+                    </a>
+                }
+                else if (User.IsInRole(Roles.Kitchen))
+                {
+                    <div class="w-full py-2 bg-slate-50 text-slate-400 rounded-xl text-center text-xs font-semibold">
+                        Sẵn sàng đón khách
+                    </div>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@($"/Menu?tableId={t.Id}")"
+                       class="w-full py-2 bg-slate-100 hover:bg-amber-500 hover:text-white text-slate-700 rounded-xl text-center text-xs font-bold transition duration-150 flex items-center justify-center gap-1.5">
+                        <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                        <span>Đăng nhập để chọn bàn</span>
+                    </a>
+                }
+            </div>
+        }
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+    </script>
+}

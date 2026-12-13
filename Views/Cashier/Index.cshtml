@@ -1,0 +1,89 @@
+@model List<Order>
+@{ ViewData["Title"] = "Thu ngân - Bàn chờ thanh toán"; }
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 mb-2">
+            <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+            Quầy Thu Ngân (POS)
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Bàn Chờ Thanh Toán</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Danh sách các bàn đang mở đơn cần tính tiền và xuất hóa đơn</p>
+    </div>
+
+    <div class="flex items-center gap-2">
+        <a asp-action="History"
+           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 text-slate-700 font-bold text-xs sm:text-sm shadow-sm transition">
+            <i data-lucide="history" class="w-4 h-4"></i>Xem lịch sử hóa đơn
+        </a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="bg-white rounded-3xl border border-slate-200 p-16 text-center text-slate-400 shadow-sm">
+        <div class="w-20 h-20 rounded-3xl bg-slate-50 text-slate-400 mx-auto flex items-center justify-center mb-4 shadow-inner">
+            <i data-lucide="check-circle" class="w-10 h-10 stroke-[1.5]"></i>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800">Hiện không có bàn nào chờ thanh toán</h3>
+        <p class="text-sm text-slate-400 mt-1">Tất cả các bàn đã hoàn tất thanh toán hoặc chưa có đơn mở.</p>
+    </div>
+}
+else
+{
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        @foreach (var o in Model)
+        {
+            var requestedItemsCount = o.Items.Count(i => i.Status == ItemStatus.Requested);
+            <a asp-action="Bill" asp-route-id="@o.Id"
+               class="group relative bg-white rounded-3xl p-6 border-2 border-slate-200 hover:border-brand-500 shadow-card hover:shadow-xl hover:shadow-brand-500/10 transition-all duration-200 transform hover:-translate-y-1 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <div class="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-sm">
+                                <i data-lucide="armchair" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <b class="text-lg font-extrabold text-slate-900 group-hover:text-brand-600 transition">@o.Table!.Name</b>
+                                <div class="text-[11px] text-slate-400 font-medium">Đơn #@o.Id · Giờ vào: @o.CreatedAt.ToString("HH:mm")</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 text-xs text-slate-600 my-4">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Số lượng món:</span>
+                            <span class="font-bold text-slate-800">@o.Items.Count(i => i.Status != ItemStatus.Cancelled) món</span>
+                        </div>
+                        @if (requestedItemsCount > 0)
+                        {
+                            <div class="p-2 rounded-xl bg-rose-50 text-rose-700 text-[11px] font-bold border border-rose-200 flex items-center gap-1.5">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                                <span>Có @requestedItemsCount món khách gọi chưa xác nhận!</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Tạm tính</span>
+                        <span class="text-xl font-extrabold text-brand-600">@Display.Vnd(o.Subtotal)</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 text-xs font-bold px-4 py-2 rounded-xl bg-slate-900 group-hover:bg-brand-500 text-white shadow-md transition">
+                        <span>Lập bill</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </span>
+                </div>
+            </a>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+    </script>
+}

@@ -1,0 +1,363 @@
+@model List<RestaurantManagement.Models.Reservation>
+@using RestaurantManagement.Models
+@{ ViewData["Title"] = "Lịch đặt bàn của bạn"; }
+@Html.AntiForgeryToken()
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-600 text-xs font-bold border border-brand-100 mb-2">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+            Quản Lý Lịch Hẹn
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Danh Sách Bàn Đã Đặt</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Theo dõi trạng thái đặt chỗ, xác nhận check-in hoặc đặt bàn mới</p>
+    </div>
+    <button onclick="openReservationModal()"
+            class="inline-flex items-center gap-2 bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white px-5 py-2.5 rounded-2xl font-bold shadow-lg shadow-brand-500/25 transition transform hover:-translate-y-0.5">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Đặt bàn mới</span>
+    </button>
+</div>
+
+<!-- Notice banner -->
+<div class="mb-6 p-4 bg-amber-50/80 border border-amber-200/90 rounded-2xl text-amber-900 text-xs sm:text-sm flex items-start gap-3 shadow-sm">
+    <div class="w-6 h-6 rounded-lg bg-amber-200/80 text-amber-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+    </div>
+    <span class="leading-relaxed">
+        <b>Quy định nhận bàn:</b> Vui lòng bấm <b>"Tôi đã đến (Check-in)"</b> khi có mặt tại nhà hàng đúng giờ hoặc trong vòng <b>1 tiếng</b> kể từ giờ ăn đã hẹn. Sau 1 tiếng không xác nhận, hệ thống sẽ tự động hủy lịch để nhường bàn cho khách khác.
+    </span>
+</div>
+
+<div id="reservations-container">
+@if (!Model.Any())
+{
+    <div class="bg-white rounded-3xl border border-slate-200 p-12 text-center text-slate-400 shadow-sm">
+        <div class="w-16 h-16 rounded-2xl bg-brand-50 text-brand-500 mx-auto flex items-center justify-center mb-4 shadow-inner">
+            <i data-lucide="calendar-x-2" class="w-8 h-8 stroke-[1.5]"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-800">Bạn chưa có lịch đặt bàn nào</h3>
+        <p class="text-xs text-slate-400 mt-1 mb-6 max-w-sm mx-auto">Hãy chọn bàn và giờ ăn phù hợp để nhà hàng chuẩn bị chu đáo nhất cho bữa tiệc của bạn.</p>
+        <button onclick="openReservationModal()"
+                class="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition">
+            <i data-lucide="calendar-plus" class="w-4 h-4"></i>Đặt bàn ngay
+        </button>
+    </div>
+}
+else
+{
+    <div class="grid gap-4">
+        @foreach (var r in Model)
+        {
+            var isOverdue = (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed) && r.ReservedAt.AddHours(1) < DateTime.Now;
+            var borderClass = r.Status switch
+            {
+                ReservationStatus.CheckedIn => "border-emerald-500 shadow-emerald-500/5",
+                ReservationStatus.Confirmed => "border-blue-500 shadow-blue-500/5",
+                ReservationStatus.Pending => "border-amber-500 shadow-amber-500/5",
+                _ => "border-slate-300"
+            };
+
+            <div id="res-card-@r.Id" class="bg-white rounded-3xl border border-slate-200/90 shadow-card hover:shadow-lg transition p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 border-l-4 @borderClass">
+                <div class="flex-1">
+                    <div class="flex flex-wrap items-center gap-2.5 mb-3">
+                        <span class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="armchair" class="w-5 h-5 text-brand-500"></i>
+                            @r.Table!.Name
+                        </span>
+                        <span id="res-status-@r.Id" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full @r.Status.Color() border border-current/20 shadow-sm">
+                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                            @(isOverdue ? "Đã quá hạn (Chờ hủy)" : r.Status.Text())
+                        </span>
+                        @if (r.Status == ReservationStatus.CheckedIn)
+                        {
+                            <span class="inline-flex items-center gap-1 text-xs bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full font-bold border border-emerald-200 checkin-time-badge">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                Đã check-in lúc @r.CheckedInAt?.ToString("HH:mm")
+                            </span>
+                        }
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs text-slate-600 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                        <div>
+                            <span class="text-slate-400 block text-[11px]">Ngày ăn:</span>
+                            <b class="text-slate-800">@r.ReservedAt.ToString("dd/MM/yyyy")</b>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block text-[11px]">Giờ hẹn ăn:</span>
+                            <b class="text-brand-600 font-extrabold text-sm">@r.ReservedAt.ToString("HH:mm")</b>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block text-[11px]">Số lượng khách:</span>
+                            <b class="text-slate-800">@r.GuestCount người</b>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block text-[11px]">Thời gian đặt:</span>
+                            <span class="text-slate-500">@r.CreatedAt.ToString("HH:mm dd/MM")</span>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(r.Note))
+                    {
+                        <div class="mt-3 text-xs bg-amber-50/70 border border-amber-100 px-3 py-2 rounded-xl text-amber-800 flex items-center gap-1.5">
+                            <i data-lucide="message-square" class="w-3.5 h-3.5 text-amber-600 flex-shrink-0"></i>
+                            <span><b>Ghi chú:</b> @r.Note</span>
+                        </div>
+                    }
+                </div>
+
+                <!-- Actions -->
+                <div id="res-actions-@r.Id" class="flex flex-wrap items-center gap-2 md:self-center">
+                    @if (r.Status == ReservationStatus.CheckedIn)
+                    {
+                        <a href="/Menu?tableId=@r.TableId"
+                           class="inline-flex items-center gap-1.5 bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl font-bold shadow-md shadow-brand-500/20 transition">
+                            <i data-lucide="utensils" class="w-4 h-4"></i>Gọi món ngay
+                        </a>
+                        <a href="/Menu/Status?tableId=@r.TableId"
+                           class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl font-bold transition">
+                            <i data-lucide="list" class="w-4 h-4"></i>Món đã gọi
+                        </a>
+                    }
+                    else if ((r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed) && !isOverdue)
+                    {
+                        <button onclick="checkIn(@r.Id)"
+                                class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl font-bold shadow-md shadow-emerald-600/20 transition">
+                            <i data-lucide="map-pin" class="w-4 h-4"></i>Tôi đã đến (Check-in)
+                        </button>
+                        <button onclick="cancelReservation(@r.Id)"
+                                class="inline-flex items-center gap-1 text-rose-600 hover:bg-rose-50 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl font-semibold border border-rose-200 transition">
+                            Hủy đặt bàn
+                        </button>
+                    }
+                    else if (isOverdue)
+                    {
+                        <span class="text-xs text-rose-500 font-semibold italic flex items-center gap-1">
+                            <i data-lucide="clock-alert" class="w-3.5 h-3.5"></i>Quá 1 tiếng không check-in
+                        </span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+</div>
+
+@section Scripts {
+<script>
+const token = document.querySelector('[name="__RequestVerificationToken"]').value;
+
+const tables = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+    ((List<RestaurantManagement.Models.DiningTable>)ViewBag.Tables).Select(t => new { t.Id, t.Name, t.Capacity, t.Status })
+));
+
+async function reloadReservations() {
+    try {
+        const res = await fetch(window.location.href);
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const newContent = doc.getElementById('reservations-container');
+        const curContent = document.getElementById('reservations-container');
+        if (newContent && curContent) {
+            curContent.innerHTML = newContent.innerHTML;
+            lucide.createIcons();
+        }
+    } catch (e) {
+        location.reload();
+    }
+}
+
+function openReservationModal() {
+    const opts = tables.map(t => `<option value="${t.Id}">${t.Name} (${t.Capacity} chỗ) ${t.Status === 1 ? '- Đang có khách' : '- Còn trống'}</option>`).join('');
+
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 15);
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const minStr = `${year}-${month}-${day}T${hours}:${minutes}`;
+
+    Swal.fire({
+        title: '🪑 Đặt Bàn Ăn Mới',
+        html: `
+            <div class="text-left space-y-3.5">
+                <div>
+                    <label>1. Chọn bàn ăn phù hợp *</label>
+                    <select id="swal-table">
+                        <option value="">-- Chọn bàn phù hợp --</option>${opts}
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label>2. Giờ hẹn dùng bữa *</label>
+                        <input id="swal-time" type="datetime-local" min="${minStr}" value="${minStr}" />
+                    </div>
+                    <div>
+                        <label>3. Số lượng khách ăn *</label>
+                        <input id="swal-guests" type="number" value="2" min="1" max="30" />
+                    </div>
+                </div>
+                <div>
+                    <label>4. Ghi chú yêu cầu riêng (nếu có)</label>
+                    <input id="swal-note" type="text" placeholder="Ví dụ: Ghế trẻ em, sinh nhật, bàn gần cửa sổ..." />
+                </div>
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Xác nhận đặt bàn',
+        cancelButtonText: 'Đóng',
+        showLoaderOnConfirm: true,
+        preConfirm: async () => {
+            const tableId = document.getElementById('swal-table').value;
+            const reservedAt = document.getElementById('swal-time').value;
+            const guestCount = document.getElementById('swal-guests').value;
+            const note = document.getElementById('swal-note').value;
+            if (!tableId) return Swal.showValidationMessage('Vui lòng chọn bàn ăn');
+            if (!reservedAt) return Swal.showValidationMessage('Vui lòng chọn ngày và giờ hẹn ăn');
+            try {
+                const res = await fetch('/Reservation/Create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': token },
+                    body: new URLSearchParams({ tableId, reservedAt, guestCount, note })
+                });
+                const data = await res.json();
+                if (!data.success) return Swal.showValidationMessage(data.message);
+                return data;
+            } catch (err) {
+                return Swal.showValidationMessage('Lỗi kết nối máy chủ');
+            }
+        },
+        allowOutsideClick: () => !Swal.isLoading()
+    }).then(result => {
+        if (result.isConfirmed && result.value) {
+            Swal.fire({
+                icon: 'success',
+                title: 'Đặt bàn thành công!',
+                text: result.value.message,
+                confirmButtonColor: '#f97316'
+            }).then(() => reloadReservations());
+        }
+    });
+}
+
+function checkIn(id) {
+    Swal.fire({
+        title: 'Xác nhận đã đến bàn?',
+        text: 'Bạn xác nhận hiện đã có mặt tại nhà hàng và đang ngồi ở bàn?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Không',
+        confirmButtonColor: '#16a34a',
+        cancelButtonColor: '#64748b'
+    }).then(async result => {
+        if (!result.isConfirmed) return;
+        try {
+            const res = await fetch('/Reservation/CheckIn', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': token },
+                body: new URLSearchParams({ id })
+            });
+            const data = await res.json();
+            if (data.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Check-in thành công!',
+                    text: data.message,
+                    showCancelButton: true,
+                    confirmButtonText: '🍜 Vào gọi món ngay',
+                    cancelButtonText: 'Để sau',
+                    confirmButtonColor: '#f97316',
+                    cancelButtonColor: '#64748b'
+                }).then((r) => {
+                    if (r.isConfirmed && data.tableId) {
+                        window.location.href = `/Menu?tableId=${data.tableId}`;
+                    } else {
+                        const statusEl = document.getElementById(`res-status-${id}`);
+                        if (statusEl) {
+                            statusEl.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm';
+                            statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-current"></span>Đã nhận bàn';
+                        }
+                        const card = document.getElementById(`res-card-${id}`);
+                        if (card) {
+                            card.classList.remove('border-amber-500', 'border-blue-500');
+                            card.classList.add('border-emerald-500');
+                        }
+                        const actionsEl = document.getElementById(`res-actions-${id}`);
+                        if (actionsEl && data.tableId) {
+                            actionsEl.innerHTML = `
+                                <a href="/Menu?tableId=${data.tableId}"
+                                   class="inline-flex items-center gap-1.5 bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl font-bold shadow-md shadow-brand-500/20 transition">
+                                    <i data-lucide="utensils" class="w-4 h-4"></i>Gọi món ngay
+                                </a>
+                                <a href="/Menu/Status?tableId=${data.tableId}"
+                                   class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl font-bold transition">
+                                    <i data-lucide="list" class="w-4 h-4"></i>Món đã gọi
+                                </a>
+                            `;
+                            lucide.createIcons();
+                        }
+                    }
+                });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Không thể Check-in', text: data.message, confirmButtonColor: '#f97316' });
+            }
+        } catch (e) {
+            Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể kết nối đến máy chủ.' });
+        }
+    });
+}
+
+async function cancelReservation(id) {
+    const r = await Swal.fire({
+        title: 'Hủy lịch đặt bàn?',
+        text: 'Bạn có chắc chắn muốn hủy đặt bàn này không?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Không',
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b'
+    });
+    if (!r.isConfirmed) return;
+    try {
+        const res = await fetch('/Reservation/Cancel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': token },
+            body: new URLSearchParams({ id })
+        });
+        const data = await res.json();
+        if (data.success) {
+            const statusEl = document.getElementById(`res-status-${id}`);
+            if (statusEl) {
+                statusEl.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 shadow-sm';
+                statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-current"></span>Đã hủy';
+            }
+            const card = document.getElementById(`res-card-${id}`);
+            if (card) {
+                card.classList.remove('border-amber-500', 'border-blue-500', 'border-emerald-500');
+                card.classList.add('border-slate-300');
+            }
+            const actionsEl = document.getElementById(`res-actions-${id}`);
+            if (actionsEl) actionsEl.innerHTML = '';
+            Swal.fire({
+                icon: 'success',
+                title: 'Thành công!',
+                text: 'Đã hủy đặt bàn thành công!',
+                confirmButtonText: 'Đóng',
+                confirmButtonColor: '#16a34a'
+            });
+        } else {
+            Swal.fire({ icon: 'error', title: 'Lỗi', text: data.message });
+        }
+    } catch (e) {
+        Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể kết nối đến máy chủ.' });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+});
+</script>
+}

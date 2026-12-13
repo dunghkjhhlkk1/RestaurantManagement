@@ -1,0 +1,22 @@
+@model MenuItem
+@{ ViewData["Title"] = "Món ăn"; var cats = (List<Category>)ViewBag.Categories; }
+<div class="max-w-lg mx-auto bg-white rounded-xl shadow p-6">
+    <h1 class="text-xl font-bold mb-4">@(Model.Id == 0 ? "Thêm món" : "Sửa món")</h1>
+    <form asp-action="MenuEdit" method="post" enctype="multipart/form-data" class="space-y-3">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="ImageUrl" />
+        <div asp-validation-summary="ModelOnly" class="text-red-600 text-sm"></div>
+        <div>
+            <label class="text-sm">Hình ảnh</label>
+            @if (!string.IsNullOrEmpty(Model.ImageUrl)) { <img src="@Model.ImageUrl" class="w-32 h-32 object-cover rounded-lg mb-2" /> }
+            <input type="file" name="image" accept="image/*" class="block w-full text-sm" />
+        </div>
+        <div><label class="text-sm">Tên món</label><input asp-for="Name" class="w-full border rounded-lg px-3 py-2" /><span asp-validation-for="Name" class="text-red-600 text-xs"></span></div>
+        <div><label class="text-sm">Nhóm</label><select asp-for="CategoryId" class="w-full border rounded-lg px-3 py-2">
+            @foreach (var c in cats) { <option value="@c.Id" selected="@(c.Id == Model.CategoryId)">@c.Name</option> }</select></div>
+        <div><label class="text-sm">Giá (VNĐ)</label><input asp-for="Price" type="number" min="0" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="text-sm">Mô tả</label><textarea asp-for="Description" class="w-full border rounded-lg px-3 py-2"></textarea></div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" asp-for="IsAvailable" /> Đang bán</label>
+        <div class="flex gap-2"><button class="bg-brand-500 text-white px-4 py-2 rounded-lg">Lưu</button><a asp-action="Menu" class="px-4 py-2 bg-slate-200 rounded-lg">Hủy</a></div>
+    </form>
+</div>

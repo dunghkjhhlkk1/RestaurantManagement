@@ -1,0 +1,259 @@
+@using RestaurantManagement.Models
+@model List<DiningTable>
+@{ ViewData["Title"] = "Quản lý bàn ăn"; }
+@Html.AntiForgeryToken()
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold border border-purple-200 mb-2">
+            <i data-lucide="table" class="w-3.5 h-3.5"></i>
+            Quản Lý Không Gian
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Danh Sách Bàn Ăn</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Thêm mới, sửa thông tin sức chứa và quản lý tình trạng bàn trong quán</p>
+    </div>
+    <button onclick="openAddTableModal()"
+            class="inline-flex items-center gap-2 bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white px-5 py-2.5 rounded-2xl font-bold shadow-lg shadow-brand-500/20 transition transform hover:-translate-y-0.5">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Thêm bàn mới</span>
+    </button>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5" id="tables-grid">
+    @foreach (var t in Model)
+    {
+        var isEmpty = t.Status == TableStatus.Empty;
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-card p-6 flex flex-col justify-between hover:shadow-xl transition-all duration-300" id="table-card-@t.Id">
+            <div>
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm @(isEmpty ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600")">
+                            <i data-lucide="armchair" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-lg text-slate-900 table-name">@t.Name</h3>
+                            <div class="text-xs text-slate-400 font-semibold flex items-center gap-1 table-capacity">
+                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                                Sức chứa: @t.Capacity chỗ ngồi
+                            </div>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center gap-1 text-xs font-extrabold px-3 py-1 rounded-full border @(isEmpty ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200")">
+                        <span class="w-1.5 h-1.5 rounded-full @(isEmpty ? "bg-emerald-500" : "bg-amber-500")"></span>
+                        @(isEmpty ? "Trống" : "Có khách")
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 mt-4 pt-4 border-t border-slate-100 action-buttons">
+                <button onclick="openEditTableModal(@t.Id,'@Html.Raw(t.Name.Replace("'","\\'"))', @t.Capacity)"
+                        class="btn-edit flex-1 inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-600 text-xs font-bold py-2 rounded-xl border border-slate-200 hover:border-brand-200 transition">
+                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                    <span>Chỉnh sửa</span>
+                </button>
+                @if (isEmpty)
+                {
+                    <button onclick="deleteTable(@t.Id)"
+                            class="btn-delete inline-flex items-center justify-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold px-3 py-2 rounded-xl border border-rose-200 transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Xóa</span>
+                    </button>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+const token = document.querySelector('[name="__RequestVerificationToken"]').value;
+
+function createTableCardHtml(t) {
+    const safeName = t.name.replace(/'/g, "\\'");
+    return `
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-card p-6 flex flex-col justify-between hover:shadow-xl transition-all duration-300 animate-fade-in" id="table-card-${t.id}">
+            <div>
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm bg-emerald-50 text-emerald-600">
+                            <i data-lucide="armchair" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-lg text-slate-900 table-name">${t.name}</h3>
+                            <div class="text-xs text-slate-400 font-semibold flex items-center gap-1 table-capacity">
+                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                                Sức chứa: ${t.capacity} chỗ ngồi
+                            </div>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center gap-1 text-xs font-extrabold px-3 py-1 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        Trống
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 mt-4 pt-4 border-t border-slate-100 action-buttons">
+                <button onclick="openEditTableModal(${t.id},'${safeName}', ${t.capacity})"
+                        class="btn-edit flex-1 inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-600 text-xs font-bold py-2 rounded-xl border border-slate-200 hover:border-brand-200 transition">
+                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                    <span>Chỉnh sửa</span>
+                </button>
+                <button onclick="deleteTable(${t.id})"
+                        class="btn-delete inline-flex items-center justify-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold px-3 py-2 rounded-xl border border-rose-200 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Xóa</span>
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+function openAddTableModal() {
+    Swal.fire({
+        title: '🪑 Thêm Bàn Ăn Mới',
+        html: `
+            <div class="text-left space-y-3.5">
+                <div>
+                    <label>Tên bàn ăn *</label>
+                    <input id="t-name" placeholder="Ví dụ: Bàn 11, Bàn VIP 2..." />
+                </div>
+                <div>
+                    <label>Sức chứa (số chỗ ngồi) *</label>
+                    <input id="t-cap" type="number" value="4" min="1" max="50" />
+                </div>
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Thêm bàn',
+        cancelButtonText: 'Đóng',
+        showLoaderOnConfirm: true,
+        preConfirm: async () => {
+            const name = document.getElementById('t-name').value.trim();
+            const capacity = document.getElementById('t-cap').value;
+            if (!name) return Swal.showValidationMessage('Vui lòng nhập tên bàn');
+            const res = await fetch('/Admin/AddTable', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': token },
+                body: new URLSearchParams({ name, capacity })
+            });
+            const d = await res.json();
+            if (!d.success) return Swal.showValidationMessage(d.message || 'Thêm bàn thất bại');
+            return d.table;
+        },
+        allowOutsideClick: () => !Swal.isLoading()
+    }).then(r => {
+        if (r.isConfirmed && r.value) {
+            const grid = document.getElementById('tables-grid');
+            if (grid) {
+                grid.insertAdjacentHTML('beforeend', createTableCardHtml(r.value));
+                lucide.createIcons();
+            }
+            Swal.fire({
+                icon: 'success',
+                title: 'Thành công!',
+                text: `Đã thêm ${r.value.name} thành công!`,
+                confirmButtonText: 'Đóng',
+                confirmButtonColor: '#16a34a'
+            });
+        }
+    });
+}
+
+function openEditTableModal(id, name, capacity) {
+    Swal.fire({
+        title: '✏️ Sửa Thông Tin Bàn',
+        html: `
+            <div class="text-left space-y-3.5">
+                <div>
+                    <label>Tên bàn ăn *</label>
+                    <input id="e-name" value="${name}" />
+                </div>
+                <div>
+                    <label>Sức chứa (số chỗ ngồi) *</label>
+                    <input id="e-cap" type="number" min="1" max="50" value="${capacity}" />
+                </div>
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Lưu thay đổi',
+        cancelButtonText: 'Đóng',
+        showLoaderOnConfirm: true,
+        preConfirm: async () => {
+            const eName = document.getElementById('e-name').value.trim();
+            const eCapacity = document.getElementById('e-cap').value;
+            if (!eName) return Swal.showValidationMessage('Vui lòng nhập tên bàn');
+            const res = await fetch('/Admin/EditTable', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': token },
+                body: new URLSearchParams({ id, name: eName, capacity: eCapacity })
+            });
+            const d = await res.json();
+            if (!d.success) return Swal.showValidationMessage(d.message || 'Lưu thất bại');
+            return d.table;
+        },
+        allowOutsideClick: () => !Swal.isLoading()
+    }).then(r => {
+        if (r.isConfirmed && r.value) {
+            const card = document.getElementById(`table-card-${id}`);
+            if (card) {
+                const nameEl = card.querySelector('.table-name');
+                if (nameEl) nameEl.textContent = r.value.name;
+                const capEl = card.querySelector('.table-capacity');
+                if (capEl) capEl.innerHTML = `<i data-lucide="users" class="w-3.5 h-3.5"></i> Sức chứa: ${r.value.capacity} chỗ ngồi`;
+                const btnEdit = card.querySelector('.btn-edit');
+                if (btnEdit) {
+                    btnEdit.setAttribute('onclick', `openEditTableModal(${id},'${r.value.name.replace(/'/g, "\\'")}', ${r.value.capacity})`);
+                }
+                lucide.createIcons();
+            }
+            Swal.fire({
+                icon: 'success',
+                title: 'Thành công!',
+                text: `Đã cập nhật ${r.value.name} thành công!`,
+                confirmButtonText: 'Đóng',
+                confirmButtonColor: '#16a34a'
+            });
+        }
+    });
+}
+
+function deleteTable(id) {
+    Swal.fire({
+        title: 'Xóa bàn này?',
+        text: 'Thao tác xóa không thể hoàn tác.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Không',
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b'
+    }).then(async r => {
+        if (!r.isConfirmed) return;
+        const res = await fetch(`/Admin/DeleteTable/${id}`, {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': token }
+        });
+        const d = await res.json();
+        if (d.success) {
+            const card = document.getElementById(`table-card-${id}`);
+            if (card) {
+                card.classList.add('opacity-0', 'scale-90');
+                setTimeout(() => card.remove(), 300);
+            }
+            Swal.fire({
+                icon: 'success',
+                title: 'Đã xóa thành công!',
+                text: 'Bàn ăn đã được xóa thành công khỏi hệ thống!',
+                confirmButtonText: 'Đóng',
+                confirmButtonColor: '#16a34a'
+            });
+        } else {
+            Swal.fire({ icon: 'error', title: 'Không thể xóa', text: d.message || 'Bàn đã có lịch sử đơn hàng.' });
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+});
+</script>
+}
