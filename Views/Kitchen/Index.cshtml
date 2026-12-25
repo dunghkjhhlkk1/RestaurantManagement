@@ -1,0 +1,239 @@
+@model List<OrderItem>
+@{ ViewData["Title"] = "Màn hình Bếp (KDS)"; }
+@Html.AntiForgeryToken()
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 text-orange-700 text-xs font-bold border border-orange-200 mb-2">
+            <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+            Kitchen Display System (KDS)
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Màn Hình Chế Biến Của Bếp</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Nhận đơn món theo thứ tự thời gian, chuyển trạng thái chế biến theo thời gian thực</p>
+    </div>
+
+    <!-- Live indicator -->
+    <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-slate-200 shadow-sm text-xs font-semibold text-slate-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Tự động cập nhật (10s)</span>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="bg-white rounded-3xl border border-slate-200 p-16 text-center text-slate-400 shadow-sm">
+        <div class="w-20 h-20 rounded-3xl bg-emerald-50 text-emerald-500 mx-auto flex items-center justify-center mb-4 shadow-inner">
+            <i data-lucide="sparkles" class="w-10 h-10 stroke-[1.5]"></i>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800">Hiện không có món nào cần làm!</h3>
+        <p class="text-sm text-slate-400 mt-1">Tất cả các món đã được nấu xong và phục vụ tới bàn chu đáo. 🎉</p>
+    </div>
+}
+else
+{
+    var columns = new[]
+    {
+        (ItemStatus.Sent, "Chờ chế biến", "border-amber-400", "bg-amber-50 text-amber-800 border-amber-200", "flame"),
+        (ItemStatus.Preparing, "Đang nấu", "border-blue-500", "bg-blue-50 text-blue-800 border-blue-200", "chef-hat"),
+        (ItemStatus.Ready, "Đã xong · Chờ bưng", "border-emerald-500", "bg-emerald-50 text-emerald-800 border-emerald-200", "check-circle-2")
+    };
+
+    <div class="grid md:grid-cols-3 gap-6">
+        @foreach (var col in columns)
+        {
+            var itemsInCol = Model.Where(i => i.Status == col.Item1).ToList();
+            <section class="flex flex-col bg-slate-100/70 p-4 rounded-3xl border border-slate-200/80">
+                <!-- Column Header -->
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="@col.Item5" class="w-4 h-4 text-slate-600"></i>
+                        <h2 class="font-extrabold text-sm sm:text-base text-slate-800">@col.Item2</h2>
+                    </div>
+                    <span id="count-col-@col.Item1" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border @col.Item4 shadow-sm">
+                        @itemsInCol.Count
+                    </span>
+                </div>
+
+                <!-- Ticket Cards List -->
+                <div id="col-@col.Item1" class="ticket-container space-y-3.5 flex-1">
+                    @if (!itemsInCol.Any())
+                    {
+                        <div class="empty-placeholder h-32 flex items-center justify-center text-xs font-semibold text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl">
+                            Không có món trong cột này
+                        </div>
+                    }
+                    @foreach (var i in itemsInCol)
+                    {
+                        <div id="kcard-@i.Id" class="kitchen-card bg-white rounded-2xl shadow-sm hover:shadow-md border-l-4 @col.Item3 p-4 transition-all duration-150 border-y border-r border-slate-100">
+                            <!-- Card Header: Table + Time -->
+                            <div class="flex items-center justify-between text-xs text-slate-500 pb-2 mb-2 border-b border-slate-100">
+                                <span class="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
+                                    <i data-lucide="armchair" class="w-3.5 h-3.5 text-brand-500"></i>
+                                    @i.Order!.Table!.Name
+                                </span>
+                                <span class="flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+                                    <i data-lucide="clock" class="w-3 h-3"></i>
+                                    @i.CreatedAt.ToString("HH:mm")
+                                </span>
+                            </div>
+
+                            <!-- Dish Name & Quantity -->
+                            <div class="flex items-start justify-between gap-2 my-2">
+                                <span class="font-extrabold text-base text-slate-900 leading-snug">
+                                    @i.MenuItem!.Name
+                                </span>
+                                <span class="text-xl font-extrabold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-xl border border-brand-100 flex-shrink-0">
+                                    ×@i.Quantity
+                                </span>
+                            </div>
+
+                            <!-- Note if any -->
+                            @if (!string.IsNullOrWhiteSpace(i.Note))
+                            {
+                                <div class="mt-2 text-xs bg-amber-50 text-amber-900 border border-amber-200/70 rounded-xl px-2.5 py-1.5 flex items-start gap-1.5">
+                                    <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5"></i>
+                                    <span><b>Yêu cầu:</b> @i.Note</span>
+                                </div>
+                            }
+
+                            <!-- Action Button -->
+                            <div class="action-box mt-3.5">
+                            @if (i.Status != ItemStatus.Ready)
+                            {
+                                var nextStatus = (int)(i.Status == ItemStatus.Sent ? ItemStatus.Preparing : ItemStatus.Ready);
+                                <button type="button"
+                                        onclick="updateKitchenStatus(event, @i.Id, @nextStatus)"
+                                        class="kitchen-action-btn w-full text-white text-xs font-bold py-2.5 rounded-xl shadow-md transition transform active:scale-95 flex items-center justify-center gap-2 @(i.Status == ItemStatus.Sent ? "bg-blue-600 hover:bg-blue-700 shadow-blue-600/20" : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20")">
+                                    <i data-lucide="@(i.Status == ItemStatus.Sent ? "play" : "check")" class="w-3.5 h-3.5"></i>
+                                    <span>@(i.Status == ItemStatus.Sent ? "Bắt đầu nấu món này" : "Hoàn thành nấu món")</span>
+                                </button>
+                            }
+                            else
+                            {
+                                <div class="text-center text-xs font-bold text-emerald-600 bg-emerald-50 py-2 rounded-xl border border-emerald-200 flex items-center justify-center gap-1.5">
+                                    <i data-lucide="check-check" class="w-4 h-4"></i>
+                                    <span>Đã xong, đang chờ phục vụ bưng</span>
+                                </div>
+                            }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script>
+        const token = document.querySelector('[name="__RequestVerificationToken"]')?.value || '';
+
+        async function updateKitchenStatus(e, itemId, nextStatus) {
+            if (e) e.preventDefault();
+            const btn = e?.currentTarget;
+            if (btn) btn.disabled = true;
+
+            try {
+                const res = await fetch('/Kitchen/Update', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'RequestVerificationToken': token
+                    },
+                    body: new URLSearchParams({ itemId, status: nextStatus })
+                });
+                const d = await res.json();
+                if (d.success) {
+                    const card = document.getElementById(`kcard-${itemId}`);
+                    if (card) {
+                        const srcCol = card.closest('.ticket-container');
+                        if (srcCol) {
+                            const srcColId = srcCol.id.replace('col-', '');
+                            const srcCountEl = document.getElementById(`count-col-${srcColId}`);
+                            if (srcCountEl) {
+                                const curCount = parseInt(srcCountEl.textContent.trim()) || 0;
+                                srcCountEl.textContent = Math.max(0, curCount - 1);
+                            }
+                        }
+
+                        let destColId = '';
+                        let newBorder = '';
+                        let toastTitle = '';
+                        if (nextStatus === 2) {
+                            destColId = 'col-Preparing';
+                            newBorder = 'border-blue-500';
+                            toastTitle = 'Đã chuyển sang: Đang nấu';
+                        } else if (nextStatus === 3) {
+                            destColId = 'col-Ready';
+                            newBorder = 'border-emerald-500';
+                            toastTitle = 'Đã nấu xong! Chờ phục vụ bưng';
+                        }
+
+                        const destCol = document.getElementById(destColId);
+                        if (destCol) {
+                            const emptyPlaceholder = destCol.querySelector('.empty-placeholder');
+                            if (emptyPlaceholder) emptyPlaceholder.remove();
+
+                            card.classList.remove('border-amber-400', 'border-blue-500', 'border-emerald-500');
+                            card.classList.add(newBorder);
+
+                            const actionBox = card.querySelector('.action-box');
+                            if (actionBox) {
+                                if (nextStatus === 2) {
+                                    actionBox.innerHTML = `
+                                        <button type="button"
+                                                onclick="updateKitchenStatus(event, ${itemId}, 3)"
+                                                class="kitchen-action-btn w-full text-white text-xs font-bold py-2.5 rounded-xl shadow-md transition transform active:scale-95 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20">
+                                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                            <span>Hoàn thành nấu món</span>
+                                        </button>
+                                    `;
+                                } else if (nextStatus === 3) {
+                                    actionBox.innerHTML = `
+                                        <div class="text-center text-xs font-bold text-emerald-600 bg-emerald-50 py-2 rounded-xl border border-emerald-200 flex items-center justify-center gap-1.5">
+                                            <i data-lucide="check-check" class="w-4 h-4"></i>
+                                            <span>Đã xong, đang chờ phục vụ bưng</span>
+                                        </div>
+                                    `;
+                                }
+                            }
+
+                            destCol.prepend(card);
+
+                            const destCountEl = document.getElementById(`count-${destColId}`);
+                            if (destCountEl) {
+                                const curCount = parseInt(destCountEl.textContent.trim()) || 0;
+                                destCountEl.textContent = curCount + 1;
+                            }
+
+                            if (srcCol && !srcCol.querySelectorAll('.kitchen-card').length) {
+                                srcCol.innerHTML = `
+                                    <div class="empty-placeholder h-32 flex items-center justify-center text-xs font-semibold text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl">
+                                        Không có món trong cột này
+                                    </div>
+                                `;
+                            }
+                            lucide.createIcons();
+                        }
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Thành công!',
+                            text: toastTitle,
+                            confirmButtonText: 'Đóng',
+                            confirmButtonColor: '#16a34a'
+                        });
+                    }
+                }
+            } catch (err) {
+                if (btn) btn.disabled = false;
+                Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể kết nối máy chủ.' });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+    </script>
+}

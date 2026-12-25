@@ -1,0 +1,120 @@
+@model Invoice
+@{ ViewData["Title"] = "Hóa đơn thanh toán #" + Model.Id; }
+
+<div class="max-w-md mx-auto my-6 sm:my-10 print:m-0 print:max-w-full">
+    <!-- Receipt Box -->
+    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl p-8 relative overflow-hidden font-sans">
+        <!-- Top receipt jagged / bar styling -->
+        <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-brand-500 via-amber-400 to-brand-600 print:hidden"></div>
+
+        <!-- Store Header -->
+        <div class="text-center pb-6 border-b border-dashed border-slate-200">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-xl mb-3 shadow-inner print:hidden">
+                <i data-lucide="utensils" class="w-6 h-6"></i>
+            </div>
+            <h1 class="text-xl font-extrabold tracking-tight text-slate-900 uppercase">Nhà Hàng Việt</h1>
+            <p class="text-xs text-slate-400 mt-0.5">Số 123 Đường Ẩm Thực, Quận 1, TP.HCM</p>
+            <div class="mt-3 inline-block bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                Phiếu Thanh Toán #@Model.Id
+            </div>
+        </div>
+
+        <!-- Meta Info -->
+        <div class="py-4 border-b border-dashed border-slate-200 text-xs text-slate-600 space-y-1.5">
+            <div class="flex justify-between">
+                <span class="text-slate-400">Bàn phục vụ:</span>
+                <b class="text-slate-800 text-sm">@Model.Order!.Table!.Name</b>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-slate-400">Thời gian:</span>
+                <span>@Model.PaidAt.ToString("dd/MM/yyyy HH:mm")</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-slate-400">Thu ngân:</span>
+                <span>@(Model.Cashier?.FullName ?? "Nhân viên")</span>
+            </div>
+        </div>
+
+        <!-- Itemized List -->
+        <div class="py-4 border-b border-dashed border-slate-200">
+            <table class="w-full text-xs">
+                <thead>
+                    <tr class="text-left text-slate-400 pb-2 border-b border-slate-100 uppercase tracking-wider font-semibold">
+                        <th class="pb-2">Tên món</th>
+                        <th class="pb-2 text-center">SL</th>
+                        <th class="pb-2 text-right">T.Tiền</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50">
+                    @foreach (var i in Model.Order.Items.Where(i => i.Status != ItemStatus.Cancelled))
+                    {
+                        <tr>
+                            <td class="py-2 text-slate-800 font-semibold">@i.MenuItem!.Name</td>
+                            <td class="py-2 text-center font-bold text-slate-600">@i.Quantity</td>
+                            <td class="py-2 text-right text-slate-800 font-bold">@Display.Vnd(i.UnitPrice * i.Quantity)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Calculation details -->
+        <div class="py-4 border-b border-slate-200 text-xs text-slate-600 space-y-2">
+            <div class="flex justify-between">
+                <span class="text-slate-500">Tạm tính</span>
+                <span class="font-semibold text-slate-800">@Display.Vnd(Model.Subtotal)</span>
+            </div>
+            @if (Model.DiscountPercent > 0)
+            {
+                <div class="flex justify-between text-emerald-600">
+                    <span>Chiết khấu giảm giá (@Model.DiscountPercent%)</span>
+                    <span>-@Display.Vnd(Model.DiscountAmount)</span>
+                </div>
+            }
+            <div class="flex justify-between text-slate-500">
+                <span>Thuế VAT (@Model.VatPercent%)</span>
+                <span>@Display.Vnd(Model.VatAmount)</span>
+            </div>
+            <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
+                <span>TỔNG THANH TOÁN</span>
+                <span class="text-brand-600 text-lg">@Display.Vnd(Model.Total)</span>
+            </div>
+            <div class="flex justify-between text-slate-500 pt-1">
+                <span>Hình thức: <b>@Model.Method.Text()</b></span>
+                <span>Khách đưa: @Display.Vnd(Model.AmountReceived)</span>
+            </div>
+            <div class="flex justify-between text-slate-500">
+                <span>Tiền thối lại:</span>
+                <span class="font-bold text-emerald-600">@Display.Vnd(Model.ChangeAmount)</span>
+            </div>
+        </div>
+
+        <!-- Greeting -->
+        <div class="text-center pt-6 text-xs text-slate-400">
+            <p class="font-semibold text-slate-600">Cảm ơn & Hẹn gặp lại Quý khách!</p>
+            <p class="text-[11px] mt-0.5">Wifi: NhaHangViet · Pass: 88888888</p>
+        </div>
+
+        <!-- Print Buttons -->
+        <div class="mt-6 flex gap-3 print:hidden">
+            <button onclick="window.print()"
+                    class="flex-1 inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-2xl shadow-md transition">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>In hóa đơn</span>
+            </button>
+            <a asp-action="Index"
+               class="flex-1 inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 rounded-2xl shadow-md shadow-brand-500/20 transition">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span>Hoàn tất</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+    </script>
+}

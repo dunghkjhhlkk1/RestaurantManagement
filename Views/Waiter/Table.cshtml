@@ -1,0 +1,385 @@
+@model Order?
+@{
+    var table = (DiningTable)ViewBag.Table;
+    var cats = (List<Category>)ViewBag.Categories;
+    ViewData["Title"] = "Phục vụ - " + table.Name;
+}
+@Html.AntiForgeryToken()
+
+<!-- Top Table Navigation Bar -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div class="flex items-center gap-3">
+        <a asp-action="Index"
+           class="w-10 h-10 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-brand-600 hover:border-brand-300 shadow-sm transition">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </a>
+        <div>
+            <div class="flex items-center gap-2">
+                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">@table.Name</h1>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full @(Model != null ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200")">
+                    @(Model != null ? "Đang phục vụ" : "Bàn trống")
+                </span>
+            </div>
+            <p class="text-xs text-slate-500">Sức chứa tối đa: @table.Capacity người</p>
+        </div>
+    </div>
+
+    @if (Model != null)
+    {
+        <div class="flex items-center gap-2">
+            <a asp-controller="Cashier" asp-action="Bill" asp-route-id="@Model.Id"
+               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md shadow-slate-900/20 transition transform hover:-translate-y-0.5">
+                <i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i>
+                <span>Thanh toán bàn này (Thu ngân)</span>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="grid lg:grid-cols-3 gap-8 items-start">
+    <section class="lg:col-span-2 space-y-8">
+        <!-- Current Table Order Tickets -->
+        <div id="order-section" class="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-xs">
+                        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                    </div>
+                    <h2 class="font-extrabold text-lg text-slate-900">Danh Sách Món Của Bàn</h2>
+                </div>
+                @if (Model != null)
+                {
+                    <span class="text-xs font-bold bg-slate-100 text-slate-600 px-3 py-1 rounded-full">
+                        Đơn #@Model.Id · @Model.Items.Count món
+                    </span>
+                }
+            </div>
+
+            @if (Model == null || !Model.Items.Any())
+            {
+                <div class="py-10 text-center text-slate-400">
+                    <i data-lucide="soup" class="w-12 h-12 stroke-[1] mx-auto text-slate-300 mb-2"></i>
+                    <p class="text-sm font-medium">Bàn này chưa có món nào trong đơn.</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Hãy chọn món ở danh mục bên dưới để ghi nhận và gửi xuống bếp.</p>
+                </div>
+            }
+            else
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                                <th class="pb-3">Món ăn</th>
+                                <th class="pb-3 text-center">SL</th>
+                                <th class="pb-3">Thành tiền</th>
+                                <th class="pb-3">Trạng thái</th>
+                                <th class="pb-3 text-right">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100" id="order-items-tbody">
+                            @foreach (var i in Model.Items)
+                            {
+                                <tr class="hover:bg-slate-50/60 transition" id="order-item-@i.Id" data-amount="@((long)(i.UnitPrice * i.Quantity))">
+                                    <td class="py-3">
+                                        <div class="font-extrabold text-slate-900">@i.MenuItem!.Name</div>
+                                        @if (i.RequestedByCustomer)
+                                        {
+                                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md mt-0.5">
+                                                <i data-lucide="smartphone" class="w-3 h-3"></i>Khách tự gọi tại bàn
+                                            </span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(i.Note))
+                                        {
+                                            <div class="text-xs text-amber-700 mt-0.5">📝 @i.Note</div>
+                                        }
+                                    </td>
+                                    <td class="py-3 text-center font-bold text-base text-slate-800">
+                                        @i.Quantity
+                                    </td>
+                                    <td class="py-3 font-semibold text-slate-700">
+                                        @Display.Vnd(i.UnitPrice * i.Quantity)
+                                    </td>
+                                    <td class="py-3">
+                                        <span id="item-status-@i.Id" class="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-full @i.Status.Color() border border-current/20">
+                                            @i.Status.Text()
+                                        </span>
+                                    </td>
+                                    <td class="py-3 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1" id="item-actions-@i.Id">
+                                            @if (i.Status == ItemStatus.Requested)
+                                            {
+                                                <button type="button" onclick="confirmOrderItem(@i.Id)"
+                                                        class="btn-confirm bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm transition">
+                                                    Xác nhận & gửi bếp
+                                                </button>
+                                            }
+                                            @if (i.Status == ItemStatus.Ready)
+                                            {
+                                                <button type="button" onclick="serveOrderItem(@i.Id)"
+                                                        class="btn-serve bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm transition">
+                                                    Đã phục vụ
+                                                </button>
+                                            }
+                                            @if (i.Status is ItemStatus.Requested or ItemStatus.Sent)
+                                            {
+                                                <button type="button" onclick="cancelItem(@i.Id)"
+                                                        class="btn-cancel bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-rose-200 transition">
+                                                    Hủy món
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="border-t-2 border-slate-200">
+                                <td colspan="2" class="pt-4 font-bold text-slate-600">TỔNG TẠM TÍNH</td>
+                                <td colspan="3" class="pt-4 font-extrabold text-xl text-brand-600 text-right" id="order-subtotal">
+                                    @Display.Vnd(Model.Subtotal)
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <!-- Food Catalog for Quick Taking Orders -->
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-card p-5 sm:p-6">
+            <div class="flex items-center gap-2 pb-4 border-b border-slate-100 mb-6">
+                <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-xs">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                </div>
+                <h2 class="font-extrabold text-lg text-slate-900">Chọn Thêm Món Vào Đơn</h2>
+            </div>
+
+            <div class="space-y-6">
+                @foreach (var c in cats.Where(c => c.Items.Any()))
+                {
+                    <div>
+                        <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                            <span>@c.Name</span>
+                            <span class="h-px bg-slate-100 flex-1"></span>
+                        </h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            @foreach (var i in c.Items)
+                            {
+                                <button type="button"
+                                        onclick="Cart.add(@i.Id, '@i.Name.Replace("'", "\\'")', @((long)i.Price))"
+                                        class="group bg-slate-50 hover:bg-brand-50/70 border border-slate-200 hover:border-brand-400 rounded-2xl p-3 text-left transition transform hover:-translate-y-0.5 shadow-sm hover:shadow-md flex flex-col justify-between">
+                                    <div>
+                                        <div class="font-extrabold text-xs sm:text-sm text-slate-800 group-hover:text-brand-600 line-clamp-1">
+                                            @i.Name
+                                        </div>
+                                        <div class="text-brand-600 text-xs font-bold mt-1">
+                                            @Display.Vnd(i.Price)
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 w-full py-1 rounded-lg bg-white group-hover:bg-brand-500 group-hover:text-white text-slate-600 text-[11px] font-bold text-center border border-slate-200 group-hover:border-transparent transition">
+                                        + Thêm món
+                                    </div>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    <!-- Sidebar: New items in cart to send to kitchen -->
+    <aside class="bg-white rounded-3xl border border-slate-200/90 shadow-xl p-5 lg:sticky lg:top-24">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-brand-500 text-white flex items-center justify-center font-bold text-xs shadow-md shadow-brand-500/20">
+                    <i data-lucide="flame" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 class="font-extrabold text-base text-slate-900 leading-tight">Món Chuẩn Bị Gửi Bếp</h2>
+                    <span class="text-[11px] text-slate-400 font-medium">Bàn: <b>@table.Name</b></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="cart-lines" class="max-h-[360px] overflow-y-auto space-y-2.5 pr-1"></div>
+
+        <div class="pt-4 border-t border-slate-100 mt-4 space-y-2 text-sm">
+            <div class="flex justify-between text-slate-500">
+                <span>Tạm tính món mới</span>
+                <span id="cart-total" class="text-slate-900 font-extrabold text-lg">0đ</span>
+            </div>
+        </div>
+
+        <button onclick="Cart.submit('@Url.Action("SendToKitchen")', @table.Id)"
+                class="mt-4 w-full bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white py-3 rounded-2xl font-bold shadow-lg shadow-brand-500/25 active:scale-98 transition flex items-center justify-center gap-2">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Gửi thẳng đến bếp</span>
+        </button>
+
+        <p class="text-xs text-slate-400 text-center mt-3">Món sẽ lập tức xuất hiện trên màn hình Bếp.</p>
+    </aside>
+</div>
+
+@section Scripts {
+<script>
+    Cart.render();
+
+    async function reloadOrderSection() {
+        try {
+            const res = await fetch(window.location.href);
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const newOrderSection = doc.getElementById('order-section');
+            const curOrderSection = document.getElementById('order-section');
+            if (newOrderSection && curOrderSection) {
+                curOrderSection.innerHTML = newOrderSection.innerHTML;
+                lucide.createIcons();
+            }
+        } catch (e) {
+            location.reload();
+        }
+    }
+    window.afterSubmit = reloadOrderSection;
+
+    const token = document.querySelector('[name="__RequestVerificationToken"]')?.value || '';
+
+    async function confirmOrderItem(itemId) {
+        try {
+            const res = await fetch('@Url.Action("Confirm")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'RequestVerificationToken': token
+                },
+                body: new URLSearchParams({ itemId })
+            });
+            const d = await res.json();
+            if (d.success) {
+                const statusEl = document.getElementById(`item-status-${itemId}`);
+                if (statusEl) {
+                    statusEl.className = 'inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-current/20';
+                    statusEl.textContent = 'Chờ chế biến';
+                }
+                const actionsEl = document.getElementById(`item-actions-${itemId}`);
+                if (actionsEl) {
+                    const btnConfirm = actionsEl.querySelector('.btn-confirm');
+                    if (btnConfirm) btnConfirm.remove();
+                }
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Thành công!',
+                    text: 'Đã xác nhận & gửi món đến bếp!',
+                    confirmButtonText: 'Đóng',
+                    confirmButtonColor: '#16a34a'
+                });
+            }
+        } catch (err) {
+            Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể kết nối máy chủ.' });
+        }
+    }
+
+    async function serveOrderItem(itemId) {
+        try {
+            const res = await fetch('@Url.Action("Serve")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'RequestVerificationToken': token
+                },
+                body: new URLSearchParams({ itemId })
+            });
+            const d = await res.json();
+            if (d.success) {
+                const statusEl = document.getElementById(`item-status-${itemId}`);
+                if (statusEl) {
+                    statusEl.className = 'inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-current/20';
+                    statusEl.textContent = 'Đã phục vụ';
+                }
+                const actionsEl = document.getElementById(`item-actions-${itemId}`);
+                if (actionsEl) {
+                    const btnServe = actionsEl.querySelector('.btn-serve');
+                    if (btnServe) btnServe.remove();
+                }
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Thành công!',
+                    text: 'Đã phục vụ món tới bàn!',
+                    confirmButtonText: 'Đóng',
+                    confirmButtonColor: '#16a34a'
+                });
+            }
+        } catch (err) {
+            Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể kết nối máy chủ.' });
+        }
+    }
+
+    function cancelItem(itemId) {
+        Swal.fire({
+            title: 'Hủy món này khỏi đơn?',
+            text: 'Món sẽ bị hủy và không tính vào hóa đơn.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Đồng ý',
+            cancelButtonText: 'Không',
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#64748b'
+        }).then(async r => {
+            if (!r.isConfirmed) return;
+            try {
+                const res = await fetch('@Url.Action("Cancel")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'RequestVerificationToken': token
+                    },
+                    body: new URLSearchParams({ itemId })
+                });
+                const d = await res.json();
+                if (d.success) {
+                    const row = document.getElementById(`order-item-${itemId}`);
+                    if (row) {
+                        const statusEl = document.getElementById(`item-status-${itemId}`);
+                        if (statusEl) {
+                            statusEl.className = 'inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-current/20';
+                            statusEl.textContent = 'Đã hủy';
+                        }
+                        const actionsEl = document.getElementById(`item-actions-${itemId}`);
+                        if (actionsEl) actionsEl.innerHTML = '';
+                        row.classList.add('opacity-50', 'line-through');
+                        row.setAttribute('data-amount', '0');
+
+                        // Recalculate Subtotal
+                        let subtotal = 0;
+                        document.querySelectorAll('#order-items-tbody tr').forEach(r => {
+                            subtotal += parseInt(r.getAttribute('data-amount') || '0');
+                        });
+                        const subtotalEl = document.getElementById('order-subtotal');
+                        if (subtotalEl) {
+                            subtotalEl.textContent = subtotal.toLocaleString('vi-VN') + 'đ';
+                        }
+                    }
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Thành công!',
+                        text: 'Đã hủy món khỏi đơn!',
+                        confirmButtonText: 'Đóng',
+                        confirmButtonColor: '#16a34a'
+                    });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể hủy món này.' });
+                }
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể kết nối máy chủ.' });
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        lucide.createIcons();
+    });
+</script>
+}

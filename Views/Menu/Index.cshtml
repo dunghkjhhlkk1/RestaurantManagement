@@ -1,0 +1,247 @@
+@model List<Category>
+@{
+    ViewData["Title"] = "Thực đơn ẩm thực";
+    var table = ViewBag.Table as DiningTable;
+}
+@Html.AntiForgeryToken()
+
+<!-- Page Header & Table Indicator -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+    <div>
+        <div class="flex items-center gap-2 mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full border border-brand-100">
+                Menu & Ordering
+            </span>
+            @if (table != null)
+            {
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Đang chọn: @table.Name
+                </span>
+            }
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Thực Đơn Món Ăn
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Khám phá các món ăn truyền thống được chế biến từ nguyên liệu tươi ngon nhất</p>
+    </div>
+
+    @if (table != null)
+    {
+        <div class="flex items-center gap-2">
+            <a asp-action="Status" asp-route-tableId="@table.Id"
+               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-brand-500 text-slate-700 hover:text-brand-600 font-bold text-sm shadow-sm transition">
+                <i data-lucide="clock" class="w-4 h-4 text-brand-500"></i>
+                Xem món bàn này đã gọi
+            </a>
+            <a href="/" class="text-xs text-slate-400 hover:text-slate-600 font-semibold px-2 py-1">
+                Đổi bàn khác
+            </a>
+        </div>
+    }
+</div>
+
+@if (User.Identity?.IsAuthenticated != true)
+{
+    <div class="mb-8 p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-amber-500/10 via-brand-500/10 to-orange-500/10 border border-amber-300/80 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div class="flex items-start sm:items-center gap-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 shadow-md shadow-amber-500/25">
+                <i data-lucide="shield-alert" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h4 class="font-extrabold text-sm sm:text-base text-amber-900 flex items-center gap-2">
+                    Yêu cầu đăng nhập để gọi món
+                    <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-200 text-amber-800 px-2 py-0.5 rounded-full">Chế độ xem</span>
+                </h4>
+                <p class="text-xs sm:text-sm text-amber-800/90 mt-0.5">
+                    Quý khách đang ở chế độ xem thực đơn. Vui lòng đăng nhập tài khoản Khách hàng để chọn bàn và gửi yêu cầu gọi món trực tiếp.
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2.5 flex-shrink-0">
+            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(table != null ? $"/Menu?tableId={table.Id}" : "/Menu")"
+               class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-amber-500/25 transition flex items-center gap-1.5">
+                <i data-lucide="log-in" class="w-4 h-4"></i>
+                <span>Đăng nhập ngay</span>
+            </a>
+            <a asp-controller="Account" asp-action="Register"
+               class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-amber-900 font-bold text-xs sm:text-sm border border-amber-300 transition">
+                Đăng ký
+            </a>
+        </div>
+    </div>
+}
+else if (User.IsInRole(Roles.Customer) && table == null)
+{
+    <div class="mb-8 p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-amber-900 flex items-center justify-between gap-4 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="info" class="w-5 h-5"></i>
+            </div>
+            <div class="text-xs sm:text-sm">
+                <b>Bạn chưa chọn bàn ngồi:</b> Bạn đang ở chế độ xem thực đơn tham khảo. Hãy chọn bàn để có thể gửi yêu cầu gọi món nhé!
+            </div>
+        </div>
+        <a href="/" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs sm:text-sm whitespace-nowrap shadow-sm transition">
+            Chọn bàn ngay
+        </a>
+    </div>
+}
+
+<!-- Category Quick Nav Pills -->
+<div class="sticky top-[68px] z-30 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 mb-6 bg-slate-50/90 backdrop-blur-md flex items-center gap-2 overflow-x-auto no-scrollbar border-y sm:border-none border-slate-200/60">
+    <span class="text-xs font-bold text-slate-400 whitespace-nowrap pl-1 pr-2">Danh mục:</span>
+    @foreach (var c in Model.Where(c => c.Items.Any()))
+    {
+        <a href="#cat-@c.Id"
+           class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-white hover:bg-brand-50 text-slate-700 hover:text-brand-600 border border-slate-200 hover:border-brand-300 shadow-sm transition">
+            @c.Name (@c.Items.Count)
+        </a>
+    }
+</div>
+
+<!-- Main Content Grid -->
+<div class="flex flex-col lg:flex-row gap-8 items-start">
+    <!-- Menu Dishes Grid -->
+    <div class="flex-1 space-y-10 w-full">
+        @foreach (var c in Model.Where(c => c.Items.Any()))
+        {
+            <section id="cat-@c.Id" class="scroll-mt-28">
+                <!-- Category Heading -->
+                <div class="flex items-center gap-3 mb-4 pb-2 border-b border-slate-200">
+                    <div class="w-8 h-8 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center font-bold text-sm">
+                        🍲
+                    </div>
+                    <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">@c.Name</h2>
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">@c.Items.Count món</span>
+                </div>
+
+                <!-- Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
+                    @foreach (var i in c.Items)
+                    {
+                        <div class="group bg-white rounded-3xl overflow-hidden border border-slate-200/80 hover:border-brand-400/80 shadow-card hover:shadow-xl hover:shadow-brand-500/10 transition-all duration-300 flex flex-col justify-between">
+                            <!-- Image Container -->
+                            <div class="relative w-full h-44 overflow-hidden bg-slate-100">
+                                @if (i.ImageUrl != null)
+                                {
+                                    <img src="@i.ImageUrl" alt="@i.Name" loading="lazy"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                }
+                                else
+                                {
+                                    <div class="w-full h-full flex flex-col items-center justify-center text-slate-300 bg-slate-50">
+                                        <i data-lucide="utensils" class="w-12 h-12 stroke-[1]"></i>
+                                        <span class="text-[10px] text-slate-400 mt-1 uppercase font-semibold">Hình ảnh món</span>
+                                    </div>
+                                }
+                                <!-- Price Badge -->
+                                <div class="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-md text-white font-extrabold text-sm px-3 py-1 rounded-xl shadow-lg border border-white/10">
+                                    @Display.Vnd(i.Price)
+                                </div>
+                            </div>
+
+                            <!-- Details -->
+                            <div class="p-4 sm:p-5 flex flex-col flex-1 justify-between">
+                                <div>
+                                    <h3 class="font-bold text-base text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-1">
+                                        @i.Name
+                                    </h3>
+                                    <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                                        @(string.IsNullOrWhiteSpace(i.Description) ? "Món ngon chuẩn vị với nguyên liệu tuyển chọn tươi ngon mỗi ngày." : i.Description)
+                                    </p>
+                                </div>
+
+                                <!-- Action Button -->
+                                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-emerald-600 flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Sẵn sàng
+                                    </span>
+
+                                    @if (User.Identity?.IsAuthenticated != true)
+                                    {
+                                        <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="/Menu"
+                                           class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-brand-500 hover:text-white text-slate-700 font-bold text-xs px-3 py-2 rounded-xl border border-slate-200 hover:border-brand-500 transition shadow-sm">
+                                            <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                                            <span>Đăng nhập để gọi</span>
+                                        </a>
+                                    }
+                                    else if (table != null)
+                                    {
+                                        <button type="button"
+                                                onclick="Cart.add(@i.Id, '@i.Name.Replace("'", "\\'")', @((long)i.Price))"
+                                                class="inline-flex items-center gap-1.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-md shadow-brand-500/20 active:scale-95 transition">
+                                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                            <span>Thêm vào giỏ</span>
+                                        </button>
+                                    }
+                                    else if (User.IsInRole(Roles.Customer))
+                                    {
+                                        <a href="/" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs px-3 py-1.5 rounded-xl border border-amber-200 transition">
+                                            <i data-lucide="armchair" class="w-3.5 h-3.5"></i>
+                                            <span>Chọn bàn để gọi</span>
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+
+    <!-- Sticky Cart Drawer (Only when a table is active) -->
+    @if (table != null)
+    {
+        <aside class="w-full lg:w-88 xl:w-96 bg-white rounded-3xl border border-slate-200/90 shadow-xl p-5 lg:sticky lg:top-24">
+            <!-- Cart Header -->
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-brand-500 text-white flex items-center justify-center font-bold text-xs shadow-md shadow-brand-500/20">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-extrabold text-base text-slate-900 leading-tight">Món Đang Chọn</h2>
+                        <span class="text-[11px] text-slate-400 font-medium">Bàn phục vụ: <b>@table.Name</b></span>
+                    </div>
+                </div>
+                <span id="cart-count" class="bg-brand-100 text-brand-700 text-xs font-extrabold px-2.5 py-0.5 rounded-full">
+                    0
+                </span>
+            </div>
+
+            <!-- Cart Items Container -->
+            <div id="cart-lines" class="max-h-[360px] overflow-y-auto space-y-2.5 pr-1"></div>
+
+            <!-- Total Calculation -->
+            <div class="pt-4 border-t border-slate-100 mt-4 space-y-2 text-sm">
+                <div class="flex justify-between text-slate-500">
+                    <span>Tạm tính</span>
+                    <span id="cart-total" class="text-slate-900 font-extrabold text-lg">0đ</span>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button onclick="Cart.submit('@Url.Action("RequestItems")', @table.Id)"
+                    class="mt-4 w-full bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white py-3 rounded-2xl font-bold shadow-lg shadow-brand-500/25 active:scale-98 transition flex items-center justify-center gap-2">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Gửi yêu cầu gọi món</span>
+            </button>
+
+            <div class="mt-3 flex items-center gap-2 text-[11px] text-slate-400 text-center justify-center">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+                <span>Nhân viên sẽ xác nhận và chuyển ngay đến bếp</span>
+            </div>
+        </aside>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            Cart.render();
+            lucide.createIcons();
+        });
+    </script>
+}

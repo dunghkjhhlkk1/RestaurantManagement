@@ -1,0 +1,90 @@
+@model List<DiningTable>
+@{
+    ViewData["Title"] = "Phục vụ - Sơ đồ bàn";
+    var open = (Dictionary<int, Order>)ViewBag.Open;
+}
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200 mb-2">
+            <i data-lucide="concierge-bell" class="w-3.5 h-3.5"></i>
+            Phân Hệ Phục Vụ
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Sơ Đồ Bàn Phục Vụ</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Theo dõi bàn có khách, nhận yêu cầu gọi món và phục vụ đồ ăn kịp thời</p>
+    </div>
+
+    <!-- Direct Quick Links for Staff -->
+    <div class="flex items-center gap-2">
+        <a asp-controller="Cashier" asp-action="Index"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-md transition">
+            <i data-lucide="receipt" class="w-4 h-4"></i>Quầy thu ngân
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+    @foreach (var t in Model)
+    {
+        open.TryGetValue(t.Id, out var o);
+        var pending = o?.Items.Count(i => i.Status == ItemStatus.Requested) ?? 0;
+        var ready = o?.Items.Count(i => i.Status == ItemStatus.Ready) ?? 0;
+        var hasActiveOrder = o != null;
+
+        <a asp-action="Table" asp-route-id="@t.Id"
+           class="group relative rounded-3xl p-5 border-2 transition-all duration-200 transform hover:-translate-y-1 flex flex-col justify-between shadow-sm hover:shadow-xl @(hasActiveOrder ? "bg-white border-brand-500 shadow-brand-500/10" : "bg-white border-slate-200 hover:border-emerald-500")">
+            
+            <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full @(hasActiveOrder ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200")">
+                    <span class="w-1.5 h-1.5 rounded-full @(hasActiveOrder ? "bg-amber-500 animate-pulse" : "bg-emerald-500")"></span>
+                    @(hasActiveOrder ? "Đang phục vụ" : "Bàn trống")
+                </span>
+                <span class="text-xs text-slate-400 font-medium">@t.Capacity chỗ</span>
+            </div>
+
+            <div class="my-4 text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center font-bold text-xl group-hover:scale-110 transition-transform @(hasActiveOrder ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-500")">
+                    <i data-lucide="armchair" class="w-6 h-6"></i>
+                </div>
+                <div class="font-extrabold text-lg text-slate-900 mt-2">@t.Name</div>
+                @if (hasActiveOrder && o != null)
+                {
+                    <div class="text-xs font-bold text-brand-600 mt-1">@Display.Vnd(o.Subtotal)</div>
+                }
+            </div>
+
+            <!-- Notification badges -->
+            <div class="space-y-1.5">
+                @if (pending > 0)
+                {
+                    <div class="text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200 rounded-xl px-2.5 py-1 flex items-center gap-1.5 animate-pulse">
+                        <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-purple-600"></i>
+                        <span>@pending món khách gọi</span>
+                    </div>
+                }
+                @if (ready > 0)
+                {
+                    <div class="text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl px-2.5 py-1 flex items-center gap-1.5">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>@ready món xong, chờ bưng</span>
+                    </div>
+                }
+                @if (pending == 0 && ready == 0)
+                {
+                    <div class="text-[11px] font-semibold text-center text-slate-400 py-1">
+                        @(hasActiveOrder ? "Bấm vào để xem / ghi món" : "Bấm vào để mở bàn")
+                    </div>
+                }
+            </div>
+        </a>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            setTimeout(() => location.reload(), 15000);
+        });
+    </script>
+}

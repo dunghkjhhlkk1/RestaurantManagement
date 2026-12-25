@@ -1,0 +1,214 @@
+@model List<RestaurantManagement.Models.Reservation>
+@using RestaurantManagement.Models
+@{ ViewData["Title"] = "Quản lý đặt bàn nhà hàng"; }
+@Html.AntiForgeryToken()
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold border border-purple-200 mb-2">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+            Duyệt & Quản Lý Đặt Bàn
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Danh Sách Lịch Đặt Chỗ</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Xác nhận lịch đặt trước, theo dõi giờ hẹn của khách theo từng ngày</p>
+    </div>
+
+    <!-- Date selector form -->
+    <form method="get" class="flex items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+        <span class="text-xs font-bold text-slate-400 pl-2">Ngày:</span>
+        <input type="date" name="date" value="@ViewBag.Date.ToString("yyyy-MM-dd")"
+               class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-brand-500" />
+        <button type="submit"
+                class="inline-flex items-center gap-1 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-md shadow-brand-500/20 transition">
+            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+            <span>Xem</span>
+        </button>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="bg-white rounded-3xl border border-slate-200 p-16 text-center text-slate-400 shadow-sm">
+        <div class="w-16 h-16 rounded-2xl bg-slate-50 text-slate-400 mx-auto flex items-center justify-center mb-3">
+            <i data-lucide="calendar-x" class="w-8 h-8 stroke-[1.5]"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-700">Không có lịch đặt bàn nào</h3>
+        <p class="text-xs text-slate-400 mt-1">Chưa có khách đặt bàn cho ngày @(((DateTime)ViewBag.Date).ToString("dd/MM/yyyy")).</p>
+    </div>
+}
+else
+{
+    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 bg-slate-50/60">
+                        <th class="p-4">Khách hàng</th>
+                        <th class="p-4">Bàn hẹn</th>
+                        <th class="p-4">Giờ hẹn ăn</th>
+                        <th class="p-4">Số lượng</th>
+                        <th class="p-4">Ghi chú</th>
+                        <th class="p-4">Trạng thái</th>
+                        <th class="p-4 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                @foreach (var r in Model)
+                {
+                    <tr class="hover:bg-slate-50/70 transition" id="row-@r.Id">
+                        <td class="p-4">
+                            <div class="font-extrabold text-slate-900">@(r.Customer?.FullName ?? "Khách vãng lai")</div>
+                            <div class="text-slate-400 text-xs font-medium flex items-center gap-1 mt-0.5">
+                                <i data-lucide="phone" class="w-3 h-3"></i>
+                                @(r.Customer?.Phone ?? "Chưa có SĐT")
+                            </div>
+                        </td>
+                        <td class="p-4">
+                            <span class="font-extrabold text-slate-800 flex items-center gap-1">
+                                <i data-lucide="armchair" class="w-3.5 h-3.5 text-brand-500"></i>
+                                @r.Table!.Name
+                            </span>
+                        </td>
+                        <td class="p-4">
+                            <span class="font-extrabold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-xl border border-brand-100 text-xs">
+                                @r.ReservedAt.ToString("HH:mm")
+                            </span>
+                        </td>
+                        <td class="p-4 font-semibold text-slate-700 text-xs">
+                            @r.GuestCount người
+                        </td>
+                        <td class="p-4 max-w-xs text-xs text-slate-500">
+                            @(string.IsNullOrWhiteSpace(r.Note) ? "—" : r.Note)
+                        </td>
+                        <td class="p-4">
+                            <span id="status-@r.Id" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full @r.Status.Color() border border-current/20">
+                                <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                                @r.Status.Text()
+                            </span>
+                        </td>
+                        <td class="p-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5" id="actions-@r.Id">
+                                @if (r.Status == ReservationStatus.Pending)
+                                {
+                                    <button onclick="confirmRes(@r.Id)"
+                                            class="btn-confirm inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm transition">
+                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                        <span>Duyệt đặt bàn</span>
+                                    </button>
+                                }
+                                @if (r.Status != ReservationStatus.CheckedIn && r.Status != ReservationStatus.Cancelled && r.Status != ReservationStatus.Expired)
+                                {
+                                    <button onclick="cancelRes(@r.Id)"
+                                            class="btn-cancel inline-flex items-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold px-3 py-1.5 rounded-xl border border-rose-200 transition">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                        <span>Hủy</span>
+                                    </button>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+const token = document.querySelector('[name="__RequestVerificationToken"]').value;
+
+async function confirmRes(id) {
+    const r = await Swal.fire({
+        title: 'Duyệt lịch đặt bàn này?',
+        text: 'Lịch đặt bàn sẽ chuyển sang trạng thái Đã xác nhận.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Không',
+        confirmButtonColor: '#2563eb',
+        cancelButtonColor: '#64748b'
+    });
+    if (!r.isConfirmed) return;
+    try {
+        const res = await fetch('/Admin/ConfirmReservation', {
+            method: 'POST',
+            headers: {'Content-Type':'application/x-www-form-urlencoded','RequestVerificationToken':token},
+            body: new URLSearchParams({id})
+        });
+        const d = await res.json();
+        if (d.success) {
+            const statusEl = document.getElementById(`status-${id}`);
+            if (statusEl) {
+                statusEl.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200';
+                statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-current"></span>Đã xác nhận';
+            }
+            const actionsEl = document.getElementById(`actions-${id}`);
+            if (actionsEl) {
+                const btnConfirm = actionsEl.querySelector('.btn-confirm');
+                if (btnConfirm) btnConfirm.remove();
+            }
+            Swal.fire({
+                icon: 'success',
+                title: 'Thành công!',
+                text: 'Đã duyệt lịch đặt bàn thành công!',
+                confirmButtonText: 'Đóng',
+                confirmButtonColor: '#16a34a'
+            });
+        } else {
+            Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể duyệt lịch đặt bàn.' });
+        }
+    } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể kết nối máy chủ.' });
+    }
+}
+
+async function cancelRes(id) {
+    const r = await Swal.fire({
+        title: 'Hủy lịch đặt bàn?',
+        text: 'Lịch đặt bàn sẽ bị chuyển sang trạng thái Hủy.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Không',
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b'
+    });
+    if (!r.isConfirmed) return;
+    try {
+        const res = await fetch('/Admin/CancelReservation', {
+            method: 'POST',
+            headers: {'Content-Type':'application/x-www-form-urlencoded','RequestVerificationToken':token},
+            body: new URLSearchParams({id})
+        });
+        const d = await res.json();
+        if (d.success) {
+            const statusEl = document.getElementById(`status-${id}`);
+            if (statusEl) {
+                statusEl.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+                statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-current"></span>Đã hủy';
+            }
+            const actionsEl = document.getElementById(`actions-${id}`);
+            if (actionsEl) {
+                actionsEl.innerHTML = '';
+            }
+            Swal.fire({
+                icon: 'success',
+                title: 'Thành công!',
+                text: 'Đã hủy lịch đặt bàn thành công!',
+                confirmButtonText: 'Đóng',
+                confirmButtonColor: '#16a34a'
+            });
+        } else {
+            Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể hủy lịch đặt bàn.' });
+        }
+    } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể kết nối máy chủ.' });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+});
+</script>
+}

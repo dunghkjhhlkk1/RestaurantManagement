@@ -1,0 +1,25 @@
+@{ ViewData["Title"] = "Đã có lỗi xảy ra"; }
+
+<div class="max-w-md mx-auto my-16 text-center bg-white rounded-3xl p-10 border border-slate-200/90 shadow-xl">
+    <div class="w-16 h-16 rounded-3xl bg-amber-50 text-amber-500 mx-auto flex items-center justify-center mb-4 shadow-inner">
+        <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+    </div>
+    <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Đã Có Lỗi Xảy Ra</h1>
+    <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+        Yêu cầu của bạn chưa thể xử lý vào lúc này. Vui lòng thử lại sau giây lát hoặc quay lại trang chủ.
+    </p>
+    <div class="mt-8 flex justify-center">
+        <a href="/" class="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-md transition">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            <span>Về trang chủ</span>
+        </a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+    </script>
+}

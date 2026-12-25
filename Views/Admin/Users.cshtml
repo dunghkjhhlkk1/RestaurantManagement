@@ -1,0 +1,412 @@
+@using RestaurantManagement.Models
+@model List<AppUser>
+@{ ViewData["Title"] = "Nhân viên"; }
+@Html.AntiForgeryToken()
+
+<div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold">Quản lý nhân viên</h1>
+    <button onclick="openAddModal()" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded-lg font-semibold">+ Thêm nhân viên</button>
+</div>
+
+<div class="bg-white rounded-xl shadow overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-left text-slate-500 border-b">
+                <th class="p-3">Nhân viên</th>
+                <th>Vai trò</th>
+                <th>Email</th>
+                <th>SĐT</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody id="users-tbody">
+        @foreach (var u in Model)
+        {
+            var roleBadge = u.Role switch {
+                Roles.Admin => "bg-purple-100 text-purple-700",
+                Roles.Staff => "bg-blue-100 text-blue-700",
+                Roles.Kitchen => "bg-orange-100 text-orange-700",
+                _ => "bg-green-100 text-green-700"
+            };
+            var roleText = u.Role switch {
+                Roles.Admin => "Quản trị",
+                Roles.Staff => "Nhân viên",
+                Roles.Kitchen => "Bếp",
+                _ => "Khách hàng"
+            };
+            <tr class="border-b hover:bg-slate-50 transition" id="row-@u.Id">
+                <td class="p-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold text-sm user-avatar">
+                            @u.FullName.Substring(0, 1).ToUpper()
+                        </div>
+                        <div>
+                            <div class="font-medium user-fullname">@u.FullName</div>
+                            <div class="text-slate-400 text-xs">@@@u.Username</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="user-role-cell">
+                    <span class="text-xs px-2 py-1 rounded-full @roleBadge role-pill">
+                        @roleText
+                    </span>
+                </td>
+                <td class="text-slate-600 user-email">@(u.Email ?? "—")</td>
+                <td class="text-slate-600 user-phone">@(u.Phone ?? "—")</td>
+                <td class="user-status-cell">
+                    <span class="text-xs px-2 py-1 rounded-full @(u.IsActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600") status-pill">
+                        @(u.IsActive ? "Hoạt động" : "Đã khóa")
+                    </span>
+                </td>
+                <td class="whitespace-nowrap p-3 flex gap-2 action-cell">
+                    <button onclick="openEditModal(@u.Id,'@Html.Raw(u.FullName.Replace("'", "\\'"))', '@u.Role', '@(u.Email ?? "")', '@(u.Phone ?? "")', @u.IsActive.ToString().ToLower())"
+                            class="btn-edit bg-brand-100 hover:bg-brand-200 text-brand-700 text-xs px-3 py-1.5 rounded-lg font-medium transition">Sửa</button>
+                    @if (u.Username != "admin")
+                    {
+                        var btnClass = u.IsActive ? "bg-red-100 hover:bg-red-200 text-red-700" : "bg-green-100 hover:bg-green-200 text-green-700";
+                        <button onclick="toggleUser(@u.Id, @u.IsActive.ToString().ToLower())"
+                                class="btn-toggle @btnClass text-xs px-3 py-1.5 rounded-lg font-medium transition">
+                            @(u.IsActive ? "Khóa" : "Mở khóa")
+                        </button>
+                        <button onclick="deleteUser(@u.Id, '@Html.Raw(u.FullName.Replace("'", "\\'"))')"
+                                class="btn-delete bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs px-2.5 py-1.5 rounded-lg font-medium border border-rose-200 transition">
+                            Xóa
+                        </button>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+<script>
+const token = document.querySelector('[name="__RequestVerificationToken"]').value;
+
+function getRoleBadge(role) {
+    switch(role) {
+        case 'Admin': return { text: 'Quản trị', cls: 'bg-purple-100 text-purple-700' };
+        case 'Staff': return { text: 'Nhân viên', cls: 'bg-blue-100 text-blue-700' };
+        case 'Kitchen': return { text: 'Bếp', cls: 'bg-orange-100 text-orange-700' };
+        default: return { text: 'Khách hàng', cls: 'bg-green-100 text-green-700' };
+    }
+}
+
+function createUserRowHtml(u) {
+    const rInfo = getRoleBadge(u.role);
+    const safeName = u.fullName.replace(/'/g, "\\'");
+    return `
+        <tr class="border-b hover:bg-slate-50 transition animate-fade-in" id="row-${u.id}">
+            <td class="p-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold text-sm user-avatar">
+                        ${u.fullName.substring(0, 1).toUpperCase()}
+                    </div>
+                    <div>
+                        <div class="font-medium user-fullname">${u.fullName}</div>
+                        <div class="text-slate-400 text-xs">@@${u.username}</div>
+                    </div>
+                </div>
+            </td>
+            <td class="user-role-cell">
+                <span class="text-xs px-2 py-1 rounded-full ${rInfo.cls} role-pill">
+                    ${rInfo.text}
+                </span>
+            </td>
+            <td class="text-slate-600 user-email">${u.email || '—'}</td>
+            <td class="text-slate-600 user-phone">${u.phone || '—'}</td>
+            <td class="user-status-cell">
+                <span class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-700 status-pill">
+                    Hoạt động
+                </span>
+            </td>
+            <td class="whitespace-nowrap p-3 flex gap-2 action-cell">
+                <button onclick="openEditModal(${u.id},'${safeName}', '${u.role}', '${u.email || ''}', '${u.phone || ''}', true)"
+                        class="btn-edit bg-brand-100 hover:bg-brand-200 text-brand-700 text-xs px-3 py-1.5 rounded-lg font-medium transition">Sửa</button>
+                <button onclick="toggleUser(${u.id}, true)"
+                        class="btn-toggle bg-red-100 hover:bg-red-200 text-red-700 text-xs px-3 py-1.5 rounded-lg font-medium transition">
+                    Khóa
+                </button>
+                <button onclick="deleteUser(${u.id}, '${safeName}')"
+                        class="btn-delete bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs px-2.5 py-1.5 rounded-lg font-medium border border-rose-200 transition">
+                    Xóa
+                </button>
+            </td>
+        </tr>
+    `;
+}
+
+function openAddModal() {
+    Swal.fire({
+        title: '➕ Thêm Tài Khoản Nhân Viên',
+        html: `
+            <div class="text-left space-y-3.5">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label>Tên đăng nhập *</label>
+                        <input id="a-user" placeholder="username" />
+                    </div>
+                    <div>
+                        <label>Họ và tên *</label>
+                        <input id="a-name" placeholder="Nguyễn Văn A" />
+                    </div>
+                </div>
+                <div>
+                    <label>Vai trò hệ thống *</label>
+                    <select id="a-role">
+                        <option value="Staff">Nhân viên (Phục vụ & Thu ngân)</option>
+                        <option value="Kitchen">Nhân viên Bếp (KDS)</option>
+                        <option value="Admin">Quản trị viên (Admin)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label>Email</label>
+                        <input id="a-email" type="email" placeholder="nv@nhahang.vn" />
+                    </div>
+                    <div>
+                        <label>Số điện thoại</label>
+                        <input id="a-phone" placeholder="0901234567" />
+                    </div>
+                </div>
+                <div>
+                    <label>Mật khẩu khởi tạo *</label>
+                    <input id="a-pass" type="password" placeholder="Tối thiểu 6 ký tự" />
+                </div>
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Tạo tài khoản',
+        cancelButtonText: 'Đóng',
+        showLoaderOnConfirm: true,
+        preConfirm: async () => {
+            const username = document.getElementById('a-user').value.trim();
+            const fullName = document.getElementById('a-name').value.trim();
+            const role = document.getElementById('a-role').value;
+            const email = document.getElementById('a-email').value.trim();
+            const phone = document.getElementById('a-phone').value.trim();
+            const password = document.getElementById('a-pass').value;
+            if (!username) return Swal.showValidationMessage('Vui lòng nhập tên đăng nhập');
+            if (!fullName) return Swal.showValidationMessage('Vui lòng nhập họ tên');
+            if (!password) return Swal.showValidationMessage('Vui lòng nhập mật khẩu');
+            const res = await fetch('/Admin/AddUser', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': token },
+                body: new URLSearchParams({ username, fullName, role, email, phone, password })
+            });
+            const d = await res.json();
+            if (!d.success) return Swal.showValidationMessage(d.message || 'Thêm thất bại');
+            return d.user;
+        },
+        allowOutsideClick: () => !Swal.isLoading()
+    }).then(r => {
+        if (r.isConfirmed && r.value) {
+            const tbody = document.getElementById('users-tbody');
+            if (tbody) {
+                tbody.insertAdjacentHTML('beforeend', createUserRowHtml(r.value));
+            }
+            Swal.fire({
+                icon: 'success',
+                title: 'Thành công!',
+                text: `Đã thêm nhân viên ${r.value.fullName} thành công!`,
+                confirmButtonText: 'Đóng',
+                confirmButtonColor: '#16a34a'
+            });
+        }
+    });
+}
+
+function openEditModal(id, fullName, role, email, phone, isActive) {
+    Swal.fire({
+        title: '✏️ Cập Nhật Nhân Viên',
+        html: `
+            <div class="text-left space-y-3.5">
+                <div>
+                    <label>Họ và tên *</label>
+                    <input id="e-name" value="${fullName}" />
+                </div>
+                <div>
+                    <label>Vai trò hệ thống *</label>
+                    <select id="e-role">
+                        <option value="Staff" ${role==='Staff'?'selected':''}>Nhân viên (Phục vụ & Thu ngân)</option>
+                        <option value="Kitchen" ${role==='Kitchen'?'selected':''}>Nhân viên Bếp (KDS)</option>
+                        <option value="Admin" ${role==='Admin'?'selected':''}>Quản trị viên (Admin)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label>Email</label>
+                        <input id="e-email" type="email" value="${email||''}" />
+                    </div>
+                    <div>
+                        <label>Số điện thoại</label>
+                        <input id="e-phone" value="${phone||''}" />
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <input id="e-active" type="checkbox" ${isActive?'checked':''} class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 cursor-pointer" />
+                    <label for="e-active" class="!mb-0 text-xs font-bold text-slate-700 cursor-pointer uppercase tracking-normal">Tài khoản đang hoạt động</label>
+                </div>
+                <div>
+                    <label>Mật khẩu mới (để trống nếu không đổi)</label>
+                    <input id="e-pass" type="password" placeholder="Nhập mật khẩu mới..." />
+                </div>
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Lưu thay đổi',
+        cancelButtonText: 'Đóng',
+        showLoaderOnConfirm: true,
+        preConfirm: async () => {
+            const eName = document.getElementById('e-name').value.trim();
+            const eRole = document.getElementById('e-role').value;
+            const eEmail = document.getElementById('e-email').value.trim();
+            const ePhone = document.getElementById('e-phone').value.trim();
+            const eActive = document.getElementById('e-active').checked;
+            const ePass = document.getElementById('e-pass').value;
+            if (!eName) return Swal.showValidationMessage('Vui lòng nhập họ tên');
+            const res = await fetch('/Admin/EditUser', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': token },
+                body: new URLSearchParams({ id, fullName: eName, role: eRole, email: eEmail, phone: ePhone, isActive: eActive, password: ePass })
+            });
+            const d = await res.json();
+            if (!d.success) return Swal.showValidationMessage(d.message || 'Lưu thất bại');
+            return d.user;
+        },
+        allowOutsideClick: () => !Swal.isLoading()
+    }).then(r => {
+        if (r.isConfirmed && r.value) {
+            const row = document.getElementById(`row-${id}`);
+            if (row) {
+                const u = r.value;
+                const rInfo = getRoleBadge(u.role);
+                const safeName = u.fullName.replace(/'/g, "\\'");
+                
+                const av = row.querySelector('.user-avatar');
+                if (av) av.textContent = u.fullName.substring(0, 1).toUpperCase();
+                const fn = row.querySelector('.user-fullname');
+                if (fn) fn.textContent = u.fullName;
+                
+                const roleCell = row.querySelector('.user-role-cell');
+                if (roleCell) roleCell.innerHTML = `<span class="text-xs px-2 py-1 rounded-full ${rInfo.cls} role-pill">${rInfo.text}</span>`;
+                
+                const em = row.querySelector('.user-email');
+                if (em) em.textContent = u.email || '—';
+                const ph = row.querySelector('.user-phone');
+                if (ph) ph.textContent = u.phone || '—';
+                
+                const stCell = row.querySelector('.user-status-cell');
+                if (stCell) {
+                    stCell.innerHTML = `<span class="text-xs px-2 py-1 rounded-full ${u.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"} status-pill">${u.isActive ? "Hoạt động" : "Đã khóa"}</span>`;
+                }
+
+                const btnEdit = row.querySelector('.btn-edit');
+                if (btnEdit) {
+                    btnEdit.setAttribute('onclick', `openEditModal(${id},'${safeName}', '${u.role}', '${u.email || ''}', '${u.phone || ''}', ${u.isActive})`);
+                }
+                const btnToggle = row.querySelector('.btn-toggle');
+                if (btnToggle) {
+                    btnToggle.className = `btn-toggle ${u.isActive ? "bg-red-100 hover:bg-red-200 text-red-700" : "bg-green-100 hover:bg-green-200 text-green-700"} text-xs px-3 py-1.5 rounded-lg font-medium transition`;
+                    btnToggle.textContent = u.isActive ? "Khóa" : "Mở khóa";
+                    btnToggle.setAttribute('onclick', `toggleUser(${id}, ${u.isActive})`);
+                }
+            }
+            Swal.fire({
+                icon: 'success',
+                title: 'Thành công!',
+                text: `Đã cập nhật nhân viên ${r.value.fullName} thành công!`,
+                confirmButtonText: 'Đóng',
+                confirmButtonColor: '#16a34a'
+            });
+        }
+    });
+}
+
+function toggleUser(id, isActive) {
+    Swal.fire({
+        title: isActive ? 'Khóa tài khoản?' : 'Mở khóa tài khoản?',
+        text: isActive ? 'Nhân viên sẽ không thể đăng nhập.' : 'Nhân viên sẽ có thể đăng nhập lại.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Không',
+        confirmButtonColor: isActive ? '#dc2626' : '#16a34a'
+    }).then(async r => {
+        if (!r.isConfirmed) return;
+        const res = await fetch(`/Admin/ToggleUser/${id}`, {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': token }
+        });
+        const d = await res.json();
+        if (d.success) {
+            const newActive = !isActive;
+            const row = document.getElementById(`row-${id}`);
+            if (row) {
+                const stCell = row.querySelector('.user-status-cell');
+                if (stCell) {
+                    stCell.innerHTML = `<span class="text-xs px-2 py-1 rounded-full ${newActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"} status-pill">${newActive ? "Hoạt động" : "Đã khóa"}</span>`;
+                }
+                const btnToggle = row.querySelector('.btn-toggle');
+                if (btnToggle) {
+                    btnToggle.className = `btn-toggle ${newActive ? "bg-red-100 hover:bg-red-200 text-red-700" : "bg-green-100 hover:bg-green-200 text-green-700"} text-xs px-3 py-1.5 rounded-lg font-medium transition`;
+                    btnToggle.textContent = newActive ? "Khóa" : "Mở khóa";
+                    btnToggle.setAttribute('onclick', `toggleUser(${id}, ${newActive})`);
+                }
+            }
+            Swal.fire({
+                icon: 'success',
+                title: 'Thành công!',
+                text: newActive ? 'Đã mở khóa tài khoản thành công!' : 'Đã khóa tài khoản thành công!',
+                confirmButtonText: 'Đóng',
+                confirmButtonColor: '#16a34a'
+            });
+        }
+    });
+}
+
+async function deleteUser(id, name) {
+    const r = await Swal.fire({
+        title: 'Xóa nhân viên này?',
+        html: `Bạn có chắc chắn muốn xóa tài khoản <b class="text-slate-900">${name}</b> hoàn toàn khỏi hệ thống?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Không',
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b'
+    });
+    if (!r.isConfirmed) return;
+    try {
+        const res = await fetch(`/Admin/DeleteUser/${id}`, {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': token }
+        });
+        const d = await res.json();
+        if (d.success) {
+            const row = document.getElementById(`row-${id}`);
+            if (row) {
+                row.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => row.remove(), 250);
+            }
+            Swal.fire({
+                icon: 'success',
+                title: 'Đã xóa thành công!',
+                text: `Đã xóa tài khoản "${name}" thành công khỏi hệ thống!`,
+                confirmButtonText: 'Đóng',
+                confirmButtonColor: '#16a34a'
+            });
+        } else {
+            Swal.fire({
+                icon: 'error',
+                title: 'Không thể xóa',
+                text: d.message || 'Nhân viên đã có lịch sử giao dịch.',
+                confirmButtonColor: '#dc2626'
+            });
+        }
+    } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Không thể kết nối đến máy chủ.' });
+    }
+}
+</script>
+}
