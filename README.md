@@ -52,21 +52,21 @@ dotnet run --urls http://localhost:5080
 - Tại trang chủ (`/`), những bàn nào đã có khách hoặc đã check-in sẽ hiển thị màu xám với dòng chữ nổi bật **"Bàn đã được đặt"**, trạng thái `cursor-not-allowed` và **hoàn toàn không bấm vào được**.
 - Chỉ riêng khách hàng chính chủ đã check-in tại bàn đó hoặc khách có đơn mở mới được phép vào gọi món tại bàn của mình.
 
-### 3. Toàn bộ CRUD sử dụng Modal & SweetAlert2
+### 3. Toàn bộ CRUD sử dụng Modal 
 - **Quản lý nhân viên (`/Admin/Users`):**
-  - Nút "+ Thêm nhân viên": mở Modal popup SweetAlert2 nhập thông tin.
-  - Nút "Sửa": mở Modal popup SweetAlert2 cập nhật họ tên, vai trò, email, SĐT, trạng thái, đổi mật khẩu.
-  - Nút "Khóa / Mở khóa": xác nhận qua SweetAlert2 Warning Dialog trước khi thực hiện.
+  - Nút "+ Thêm nhân viên": mở Modal popup  nhập thông tin.
+  - Nút "Sửa": mở Modal popup  cập nhật họ tên, vai trò, email, SĐT, trạng thái, đổi mật khẩu.
+  - Nút "Khóa / Mở khóa": xác nhận qua  Warning Dialog trước khi thực hiện.
 - **Quản lý món ăn (`/Admin/Menu`):**
-  - Thêm món mới, sửa món bằng Modal SweetAlert2.
-  - Thêm nhóm danh mục bằng Modal SweetAlert2.
-  - Ngừng bán / Bán lại bằng hộp thoại xác nhận SweetAlert2.
+  - Thêm món mới, sửa món bằng Modal .
+  - Thêm nhóm danh mục bằng Modal .
+  - Ngừng bán / Bán lại bằng hộp thoại xác nhận .
 - **Quản lý bàn ăn (`/Admin/Tables`):**
-  - Thêm bàn, sửa số chỗ bằng Modal SweetAlert2.
-  - Xóa bàn có xác nhận SweetAlert2 cảnh báo.
+  - Thêm bàn, sửa số chỗ bằng Modal .
+  - Xóa bàn có xác nhận  cảnh báo.
 - **Gọi món & Thu ngân:**
-  - Gửi yêu cầu gọi món có SweetAlert2 xác nhận tổng tiền và số món.
-  - Thu ngân xác nhận thu tiền qua SweetAlert2 trước khi hoàn tất hóa đơn.
+  - Gửi yêu cầu gọi món có  xác nhận tổng tiền và số món.
+  - Thu ngân xác nhận thu tiền qua  trước khi hoàn tất hóa đơn.
 
 ### 4. Hình ảnh món ăn
 - 15 món ăn đặc trưng đều có ảnh chụp minh họa chân thực hiển thị trên cả Thực đơn khách hàng, màn hình chọn món của Phục vụ và Quản lý món Admin.
